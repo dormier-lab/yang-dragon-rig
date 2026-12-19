@@ -39,33 +39,40 @@ function brows(sheet,p){
   }
  }
 }
-function speak(sheet,voice,p,color){
+function speak(sheet,art,p,color){
  const pixels=sheet.data
- const jaw=unit(p.jaw),round=unit(p.round)
- const half=36.8*(1+.12*p.grin-.6*round)
- const angle=(-19.5+round*3)*radians,c=Math.cos(angle),s=Math.sin(angle)
+ const jaw=unit(p.jaw),quiet=unit(p.quiet)
+ // The small opening has its own painted mouth. Change shape between
+ // syllables, while the lips are together, instead of squeezing the smile.
+ const half=blend(36.8*(1+.12*p.grin),24,quiet)
+ const angle=(-19.5+quiet*3)*radians,c=Math.cos(angle),s=Math.sin(angle)
+ const small=fade(.26,.78,quiet)
+ const depth=blend(jaw*51,Math.min(18,jaw*30),small)
+ const open=fade(.015,.16,jaw)
  for(let y=546;y<=645;y++)for(let x=565;x<699;x++){
   const dx=x-629,dy=y-581
   const u=(dx*c+dy*s)/half,v=dy*c-dx*s
   if(Math.abs(u)>1.12)continue
   const a=Math.max(0,1-u*u)
-  const corner=(1-round)*(1-jaw)*10.4-2*round
-  const smileArc=corner*a+(1.6-2.7*p.grin)*u
-  const cap=smileArc+2*round-1.6*jaw-5*round*Math.sqrt(a)
+  const smile=(1-jaw)*10.4*a+(1.6-2.7*p.grin)*u-1.6*jaw
+  const seam=blend(smile,7.3-2.4*a+.6*u,quiet)
+  const cap=seam-.31*depth*small*a
   const i=4*(y*sheet.width+x)
-  if(jaw>.015){
-   const depth=jaw*(51-18*round)
+  if(open>0&&small<1){
    const z=(v-cap)/Math.max(.5,depth)
-   const mx=37.6*u*(1-.09*round)
-   const my=52*z-3.1
-   // The upper teeth move less than the jaw. The tongue follows the floor.
+   const mx=37.6*u,my=52*z-3.1
    const yy=my+Math.min(Math.max(0,my),10)*.24*(1-jaw)*fade(36,12,my)
-   sample(voice,56+.95*mx+.309*yy,31-.309*mx+.95*yy,color)
+   sample(art.voice,56+.95*mx+.309*yy,31-.309*mx+.95*yy,color)
    const inside=fade(1.055,.99,Math.abs(u))*fade(-.11,.02,z)*fade(1.08,.98,z)
    const ink=fade(225,200,color[1])
-   if(inside>0&&ink>0)stamp(pixels,i,color,inside*ink*fade(.015,.16,jaw))
+   if(inside>0&&ink>0)stamp(pixels,i,color,inside*ink*open*(1-small))
   }
-  const thick=1.16+.86*Math.pow(Math.abs(u),3)
+  if(open>0&&small>0){
+   // Anchor both corners at the lip seam as the lower jaw opens.
+   sample(art.quiet,519+506*u,64+166*(v-seam)/Math.max(.5,depth),color)
+   if(color[3]>0)stamp(pixels,i,color,small*open*color[3]/255)
+  }
+  const thick=blend(1.16+.86*Math.pow(Math.abs(u),3),1.27-.47*u*u,quiet)
   const line=fade(1.038,.97,Math.abs(u))*fade(thick+.65,thick-.75,Math.abs(v-cap))
   if(line>0)stamp(pixels,i,lip,line*(1-.15*jaw))
  }
@@ -100,7 +107,7 @@ function faceRig(art){
     dst[i]=blend(dst[i],255,b);dst[i+1]=blend(dst[i+1],94,b);dst[i+2]=blend(dst[i+2],99,b)
    }
   }
-  brows(sheet,p);speak(sheet,art.voice,p,temp)
+  brows(sheet,p);speak(sheet,art,p,temp)
   return sheet
  }
 }

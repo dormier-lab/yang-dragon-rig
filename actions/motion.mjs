@@ -10,7 +10,7 @@ export const clips=[
  ['think','点脸思考',2.58],['yes','想通了',2.26],['talk','认真讲解',2.72],
  ['laugh','捂嘴偷笑',2.25],['no','摇摇头',2.24],['sleep','困到惊醒',3.24]
 ]
-export const rest={x:0,y:0,left:0,right:0,pupil:1,light:0,smile:0,browL:0,browR:0,bend:0,jaw:0,round:0,grin:0,
+export const rest={x:0,y:0,left:0,right:0,pupil:1,light:0,smile:0,browL:0,browR:0,bend:0,jaw:0,quiet:0,grin:0,
  tilt:0,turn:0,nod:0,lift:0,shoulder:0,laptop:0,point:0,tap:0,wave:0,wrist:0,spark:0,blush:0,cover:0,tail:0,bounce:0}
 export function shot(key,t){
  const length=clips.find(c=>c[0]===key)[2]
@@ -37,13 +37,13 @@ export function shot(key,t){
  }else if(key==='debug'){
   const focus=hold(.07,.24,1.55,1.94),jump=beat(.61,.84,1.2),squint=hold(.69,.94,1.43,1.78)
   p.x=-.93*focus+.39*jump;p.y=.88*focus;p.turn=-10*focus;p.nod=14*hold(.17,.48,1.52,2.24)
-  p.tilt=-3.2*focus;p.laptop=31*hold(.14,.46,1.59,2.3);p.round=squint;p.jaw=.57*squint
+  p.tilt=-3.2*focus;p.laptop=31*hold(.14,.46,1.59,2.3);p.quiet=hold(.28,.65,1.58,2.1);p.jaw=.38*beat(.7,.95,1.4)
   p.browL=7*focus;p.browR=-13*squint;p.bend=5*focus;p.pupil=1-.18*jump
   blink(Math.max(.23*squint,flash(1.48,.28),flash(1.8,.26)))
  }else if(key==='think'){
   const seek=hold(.1,.35,1.57,2.03),h=hold(.16,.59,1.66,2.44)
   p.x=.67*seek;p.y=-.83*seek;p.turn=9*h;p.tilt=5.1*h;p.nod=-4*h;p.pupil=1+.13*h
-  p.browL=-12*h;p.browR=2*h;p.bend=-6*h;p.round=h;p.jaw=.28*h
+  p.browL=-12*h;p.browR=2*h;p.bend=-6*h;p.quiet=.94*h
   p.tap=beat(.59,.8,1.01)+.92*beat(1.03,1.23,1.45)
   p.point=3*h;blink(flash(1.7))
  }else if(key==='yes'){
@@ -53,8 +53,8 @@ export function shot(key,t){
   p.blush=.54*take;p.spark=beat(.43,.74,1.51);blink(hold(.44,.67,1.39,1.82))
  }else if(key==='talk'){
   const h=hold(.08,.27,2.29,2.64),nod=beat(.19,.42,.79)+.7*beat(1.55,1.76,2.25)
-  p.jaw=.8*beat(.1,.26,.45)+.49*beat(.42,.56,.81)+.98*beat(.78,.97,1.25)+.38*beat(1.3,1.46,1.69)+.85*beat(1.66,1.89,2.16)+.53*beat(2.13,2.25,2.5)
-  p.round=hold(.36,.51,.63,.89)+hold(1.31,1.48,1.58,1.74)
+  p.jaw=.8*beat(.1,.26,.45)+.36*beat(.43,.56,.73)+.98*beat(.78,.97,1.25)+.29*beat(1.3,1.46,1.63)+.85*beat(1.66,1.89,2.16)+.53*beat(2.13,2.25,2.5)
+  p.quiet=hold(.36,.47,.68,.8)+hold(1.18,1.3,1.59,1.71)
   p.tilt=2.1*h*Math.sin(t*3);p.nod=8*nod;p.laptop=14*h;p.browL=-10*nod;p.browR=-6*h
   p.x=-.59*hold(.62,.85,1.34,1.6);p.y=-.77*p.x;p.grin=.33*h;blink(flash(1.24))
  }else if(key==='laugh'){
@@ -63,13 +63,14 @@ export function shot(key,t){
   p.nod=9*h+5*giggle;p.tilt=-3*h;p.lift+=-7*giggle;blink(hold(.27,.53,1.29,1.78))
  }else if(key==='no'){
   const h=hold(.07,.42,1.69,2.18),turn=h*Math.sin((t-.1)*tau/.94)
-  p.tilt=4.4*turn;p.turn=16*turn;p.x=turn*.48;p.nod=5*h;p.round=h;p.jaw=.3*h
+  p.tilt=4.4*turn;p.turn=16*turn;p.x=turn*.48;p.nod=5*h;p.quiet=h
   p.bend=-6*h;p.browL=3*h;p.browR=3*h;blink(hold(.36,.58,1.07,1.37))
  }else if(key==='sleep'){
   const drop=hold(.08,1.49,1.95,2.2),start=beat(1.96,2.22,2.76)
   p.nod=25*drop-14*start;p.tilt=6*drop-3*start;p.lift+=13*drop-9*start;p.laptop=-13*drop
   p.y=.76*drop-.42*start;p.x=-.31*start;p.pupil=1-.23*start+.09*beat(2.27,2.61,2.99)
-  p.jaw=.37*drop+.9*start;p.round=hold(.3,1.2,2.46,2.8)
+  p.quiet=.68*drop+(1-.68*drop)*hold(1.91,2.1,2.51,2.92)
+  p.jaw=.54*beat(2.1,2.26,2.51)
   p.browL=3*drop-13*start;p.browR=3*drop-13*start;blink(drop+flash(2.65,.27))
  }
  return p

@@ -69,6 +69,17 @@ function checkFile(buf,hashes,duration){
  assert.equal(controls,frame)
  assert.ok(Math.abs(time-duration)<.03)
 }
+// The quiet gestures keep their lips closed. The short intake of breath
+// follows the head lift, with a much smaller opening than the smiling mouth.
+for(const key of ['think','no','sleep']){
+ const duration=key==='sleep'?2.1:clips.find(c=>c[0]===key)[2]
+ for(let j=0;j<=120;j++)assert.equal(motion(key,duration*j/120).jaw,0)
+}
+for(const [key,t] of [['sleep',2.26],['debug',.95],['talk',.56],['talk',1.46]]){
+ const pose=motion(key,t)
+ assert.ok(pose.quiet>.95 && pose.jaw>.2 && pose.jaw<=.55)
+}
+assert.equal(motion('sleep',2.52).jaw,0)
 for(const [key,,duration] of clips.slice(1)){
  const hashes=[]
  for(const t of [0,duration]){
