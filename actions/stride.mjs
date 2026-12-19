@@ -1,3 +1,4 @@
+import {walkTime} from './motion.mjs'
 // Ground coordinates in the 1382-unit portrait viewport. A planted
 // foot stays in world space while the pelvis passes over it.
 const unit=x=>Math.max(0,Math.min(1,x))
@@ -20,9 +21,18 @@ const offsets=[
  [-9,-5,-3,-1,0,0,0,-1,-2],[-11,-10,-9,-4,0,6,11,16,20]
 ]
 const pitches=[0,0,-.20,.26,.56,.77,-.48,0]
-export function stance(t,onDesk=false,close=false){
+// Accelerate briefly, sustain the push, and brake into the new height.
+// Compared with a smoothstep, this spends more time in the middle poses.
+function pushOff(t,a,b){
+ const v=unit((t-a)/(b-a)),k=.19
+ if(v<k)return v*v/(2*k*(1-k))
+ if(v>1-k)return 1-(1-v)**2/(2*k*(1-k))
+ return (v-k/2)/(1-k)
+}
+export function stance(seconds,onDesk=false,close=false){
+ const t=walkTime(seconds)
  const camera=onDesk?0:ramp(t,.04,.88)-ramp(t,4.26,5.2)
- const rise=ramp(t,.29,.93)-ramp(t,4.18,4.91)
+ const rise=pushOff(t,.295,.955)-pushOff(t,4.12,4.89)
  const advance=ramp(t,1.21,2.45)
  const settle=ramp(t,4.2,5.2)
  const s=1-.25*camera,distance=267*s
@@ -37,10 +47,10 @@ export function stance(t,onDesk=false,close=false){
  // Load the supporting leg just before toe-off. A short recoil runs
  // through the hips as she catches the weight of the book and waves.
  const wave=hump(t,2.53,3.04,3.67)+.45*hump(t,3.32,3.57,3.99)
- const balance=16*bend-22*push+46*hump(t,.89,1.24,1.6)-32*hump(t,1.61,2.06,2.41)
-   +17*hump(t,2.23,2.53,2.87)+18*wave-13*hump(t,4.14,4.56,4.91)
+ const balance=-26*bend+12*hump(t,.31,.57,.97)-14*push+46*hump(t,.89,1.24,1.6)-32*hump(t,1.61,2.06,2.41)
+   +17*hump(t,2.23,2.53,2.87)+18*wave-58*hump(t,4.07,4.56,4.98)
  const bodyX=center+distance*advance+s*balance
- const high=314*rise-18*bend+18*push+19*(swingA+swingB)-29*landA-24*landB
+ const high=314*rise-8*bend+13*push+5*hump(t,4.92,5.035,5.18)+19*(swingA+swingB)-29*landA-24*landB
    +14*hump(t,2.55,2.89,3.22)-8*hump(t,3.02,3.27,3.49)+8*hump(t,3.26,3.5,3.96)
  const bodyY=ground-s*(1248+high)
  // The close camera follows the face. The full view stays fixed during contact.
@@ -53,7 +63,7 @@ export function stance(t,onDesk=false,close=false){
   const side=near?-1:1
   const depth=s*zoom*(near?1:.966)
   const base=center+s*(-36+side*69)
-  const floor=ground+s*((near?14:-15)*rise-9*(1-rise))
+  const floor=ground+s*(near?14:-15)
   const x=projectX(base+distance*q),y=projectY(floor-air*s*(near?91:82))
   // Paint changes happen at toe-off, passing and heel strike. Roll the
   // rigid foot between those keys, then place the lowest part of its sole.
@@ -67,7 +77,8 @@ export function stance(t,onDesk=false,close=false){
   const ankleY=y-(sole-v+mix(offsets[key][k],offsets[key][k+1],z-k))*depth
   const hipX=projectX(bodyX+s*(-36+side*(64-36*yaw)))
   const hipY=projectY(bodyY+1113*s)
-  const kneeX=x+(hipX-x)*.43+depth*(-5*side+20*yaw+46*air)
+  const brace=hump(t,.24,.53,.9)+hump(t,4.12,4.62,4.93)
+  const kneeX=x+(hipX-x)*.43+depth*(-5*side+20*yaw+46*air+brace*(44+24*side))
   const shinLength=depth*(151-32*air)
   const kneeY=ankleY-Math.sqrt(Math.max((95*depth)**2,shinLength**2-(kneeX-x)**2))
   const angle=Math.atan2(kneeX-x,ankleY-kneeY)-Math.atan2(ku-u,v-kv)
@@ -78,7 +89,7 @@ export function stance(t,onDesk=false,close=false){
  // The screen-left foot crosses in front of the planted right foot.
  const feet=[foot(false,1.89,2.45),foot(true,1.21,1.77)]
  return {x:projectX(bodyX),y:projectY(bodyY),scale:s*zoom,feet,rise,
-  shade:ramp(rise,0,.25),ground:projectY(ground)}
+  shade:ramp(rise,0,.13),ground:projectY(ground)}
 }
 // Lock the shoe below the cuff. The shin pivots around the ankle and
 // the upper leg meets the torso under the skirt.

@@ -76,7 +76,9 @@ try{
     bgra[j+3]=a
    }
    assert.ok(opaque>.14*size*size)
-   const frame=deflateRawSync(small?palette.encode(pixels):bgra,{level:small?9:3})
+   // Smaller deflate blocks let the indexed image and its separate alpha
+   // plane use different symbol frequencies without losing any pixels.
+   const frame=deflateRawSync(small?palette.encode(pixels):bgra,small?{level:9,memLevel:6}:{level:3})
    write(uint(frame.length));write(frame)
   }
   console.log(name,n,time+'s')

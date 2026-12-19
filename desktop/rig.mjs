@@ -44,8 +44,14 @@ function pair(name,move,draw){
  for (const s of [-1,1]) add(name+(s<0?'_L':'_R'),p=>move(p,s),p=>tr(s<0?'translate(0 0)':'translate(256 0) scale(-1 1)',draw(p,s)))
 }
 const both=art=>art+tr('translate(256 0) scale(-1 1)',art)
-const body=p=>T(.85*p.x,p.b)+R(p.x*1.1,128,222)
-const head=p=>body(p)+T(2.6*p.x,1.9*p.y)+R(p.tilt,127,137)
+// Rotate the ribs above the belt. Lengthening the bodice with the
+// breath lifts the collar without stretching the face or the props.
+const waist=p=>T(p.shift,.3*p.b-.66*p.joy)+R(-.26*p.roll,127,191)
+const body=p=>waist(p)+R(p.roll,127,191)
+const bodice=p=>body(p)+S(1-.006*p.b,1-.021*p.b,127,191)
+const shoulder=(p,s)=>body(p)+T(0,p.b+s*p.bank)
+const head=p=>body(p)+T(2.6*p.x,p.b+1.9*p.y+p.nod)+R(p.tilt-.3*p.roll,127,137)
+const skirt=p=>waist(p)+R(.43*p.sweep,127,193)
 const turn=p=>head(p)+T(3.1*p.x,1.6*p.y)
 const face=p=>turn(p)+T(1.35*p.x,1.1*p.y)
 const fringe=p=>head(p)+T(3.6*p.x,1.4*p.y)
@@ -59,25 +65,25 @@ const spark=(x,y,r)=>tr(T(x,y)+'scale('+r/10+')',path('M0 -14Q1 -2 9 0Q1 2 0 14Q
 const wave=(d,inset,lit)=>edge(d,'@waves',1)+strand(inset)+gleam(lit,1.05)
 zone='卷发'
 add('Hair_Back',head,()=>edge('M126 15C74 14 42 79 63 121Q39 130 45 169C13 186 45 218 30 229Q55 238 76 212Q132 192 172 215Q222 243 234 209Q210 217 217 195C252 179 231 127 202 117Q222 45 162 25Z','@deep',1.45)+both(strand('M81 107C31 171 90 170 44 207M76 127C54 161 105 165 80 192',1)))
-pair('Outer_Curl',(p,s)=>body(p)+T(2*p.x,1.1*p.y)+R(p.wind*.62+s*.4*p.b,128,106),()=>wave('M68 90C57 115 24 98 27 124C31 144 64 122 42 148C27 161 -4 157 6 188C17 214 48 169 39 166Q29 166 32 177C37 165 39 180 25 187C2 193 8 173 28 168C62 164 83 126 47 127C27 128 35 109 57 113Q76 113 68 90Z','M55 108C36 105 23 125 43 130M60 131C69 153 15 163 11 171M9 191Q19 204 35 182','M29 122Q30 113 37 112M7 176Q4 185 11 190M43 149Q56 142 51 136'))
-pair('Lower_Curl',(p,s)=>body(p)+R(p.wind*.68-s*p.b,122,158),()=>wave('M68 131C106 162 48 173 26 188C5 201 12 227 24 215C28 212 26 205 20 209Q26 196 33 205C44 224 7 232 7 209C8 171 69 178 63 149C50 150 56 160 60 158C52 165 44 153 51 143Q58 135 68 131Z','M63 140C96 168 17 166 11 211M17 220Q40 218 26 205','M14 197Q19 184 40 180M68 139Q81 149 64 162')+wave('M68 178C70 205 40 211 40 224C29 229 9 223 13 243Q16 250 26 249C15 245 18 235 28 235Q68 242 75 213Q84 194 68 178Z','M70 196Q66 226 27 230M28 233Q10 229 16 243','M16 235Q18 228 33 230'))
-pair('Inner_Curl',(p,s)=>head(p)+R(p.wind*1.06+s*p.b,128,106),()=>wave('M81 84Q70 110 64 114C90 141 35 143 41 166Q43 177 59 173Q43 167 57 157C101 179 52 193 56 211Q62 226 77 218Q59 217 76 204C109 185 88 164 77 152C97 142 105 101 81 84Z','M74 111Q83 133 65 144Q43 152 47 166M61 155Q97 171 67 196Q51 214 70 219','M44 163Q44 153 62 146M78 163Q85 175 78 187')+gleam('M51 137Q34 155 43 160M56 202Q45 221 66 224',.56))
-add('Ribbon_Long',p=>head(p)+R(p.wind*1.38,178,61),()=>edge('M171 54Q232 66 233 79L226 95Q215 77 196 81Q219 90 213 122L195 112L187 124Q190 94 166 70Z','@ribbon')+trim('M177 60Q209 65 233 80M177 66Q222 87 211 112L195 104L191 109')+path('M187 66Q213 72 224 85Q211 77 199 81','#8dc2ad','none',0,.45))
+pair('Outer_Curl',(p,s)=>body(p)+T(2*p.x,p.b+1.1*p.y)+R(.82*p.sweep+s*.44*p.b,128,106),()=>wave('M68 90C57 115 24 98 27 124C31 144 64 122 42 148C27 161 -4 157 6 188C17 214 48 169 39 166Q29 166 32 177C37 165 39 180 25 187C2 193 8 173 28 168C62 164 83 126 47 127C27 128 35 109 57 113Q76 113 68 90Z','M55 108C36 105 23 125 43 130M60 131C69 153 15 163 11 171M9 191Q19 204 35 182','M29 122Q30 113 37 112M7 176Q4 185 11 190M43 149Q56 142 51 136'))
+pair('Lower_Curl',(p,s)=>waist(p)+T(3*p.x+.2*p.roll,.6*p.b)+R(1.31*p.sweep-s*.76*p.b,122,158),()=>wave('M68 131C106 162 48 173 26 188C5 201 12 227 24 215C28 212 26 205 20 209Q26 196 33 205C44 224 7 232 7 209C8 171 69 178 63 149C50 150 56 160 60 158C52 165 44 153 51 143Q58 135 68 131Z','M63 140C96 168 17 166 11 211M17 220Q40 218 26 205','M14 197Q19 184 40 180M68 139Q81 149 64 162')+wave('M68 178C70 205 40 211 40 224C29 229 9 223 13 243Q16 250 26 249C15 245 18 235 28 235Q68 242 75 213Q84 194 68 178Z','M70 196Q66 226 27 230M28 233Q10 229 16 243','M16 235Q18 228 33 230'))
+pair('Inner_Curl',(p,s)=>head(p)+R(.88*p.wind+.52*p.sweep+s*.52*p.b,128,106),()=>wave('M81 84Q70 110 64 114C90 141 35 143 41 166Q43 177 59 173Q43 167 57 157C101 179 52 193 56 211Q62 226 77 218Q59 217 76 204C109 185 88 164 77 152C97 142 105 101 81 84Z','M74 111Q83 133 65 144Q43 152 47 166M61 155Q97 171 67 196Q51 214 70 219','M44 163Q44 153 62 146M78 163Q85 175 78 187')+gleam('M51 137Q34 155 43 160M56 202Q45 221 66 224',.56))
+add('Ribbon_Long',p=>head(p)+R(p.wind*.98+1.1*p.sweep,178,61),()=>edge('M171 54Q232 66 233 79L226 95Q215 77 196 81Q219 90 213 122L195 112L187 124Q190 94 166 70Z','@ribbon')+trim('M177 60Q209 65 233 80M177 66Q222 87 211 112L195 104L191 109')+path('M187 66Q213 72 224 85Q211 77 199 81','#8dc2ad','none',0,.45))
 
 // The skirt, cape and boots keep independent pivots so the feet stay planted.
 zone='裙装'
-pair('Boot',(p,s)=>T(.4*p.x,0)+R(s*p.swing*.43,128+s*20,240),()=>edge('M96 241L119 244L119 271Q126 291 104 290C87 290 87 281 96 272Z','@coat',1.45)+edge('M94 259Q105 263 120 261L120 268Q106 273 94 267Z','@cream')+trim('M94 274Q104 269 119 275M92 283Q102 289 121 284',1.15)+jewel(106,270,2.4)+gleam('M95 281Q98 277 103 278',1.35))
-add('Petticoat',body,()=>edge('M82 201L166 201Q193 216 205 247Q204 256 191 254Q187 264 172 260Q166 269 155 263Q151 271 136 265Q127 273 115 266Q105 272 97 264Q87 269 81 260Q68 265 63 255Q52 260 47 249Z','@cream',1.35)+rep(15,i=>tr(R(i*7-49,127,172),strand('M124 248L123 261M128 249L129 260',.45))))
-add('Skirt',body,()=>edge('M103 186L149 186Q189 208 198 244Q157 266 54 244Q68 215 103 186Z','@coat',1.3)+both(path('M114 201Q87 224 82 250L94 252Q95 226 114 201M123 203L113 254L121 255L124 231Z','#567073','none',0,.52)+trim('M74 248Q86 215 110 203M100 253Q105 220 119 204M120 255L125 209')+edge('M113 195Q83 217 68 251L50 247Q77 211 108 191Z','@cream',.93)+seam('M105 201Q76 217 60 248M92 207Q68 222 55 246')+pen('M96 205Q77 226 64 246','#629585',1.2)+trim('M72 244L120 251',1.5)+spark(87,237,4)+spark(93,228,1.8))+path('M127 213L140 255L121 255Z','@cream',ink,.85)+trim('M127 220L132 251'))
-add('Neck',body,()=>edge('M111 118L111 148L146 147L143 115Z','@skin'))
-add('Bodice',body,()=>edge('M110 135L92 145Q92 171 105 190L86 210L101 218L120 210L132 220L143 211L157 221L171 207L147 190L156 144L142 135Z','@coat')+edge('M108 143L144 141L139 188Q118 193 108 187L104 157Z','@cream',.87)+both(seam('M123 153L121 183M116 149L114 183')+trim('M107 197L96 208L104 213L117 204')+edge('M110 193L107 209L114 218L119 209L118 193Z','@cream',.67))+rep(3,i=>dot(126,165+i*7,1.62,'#794848')+dot(126,164.5+i*7,1.25,'@gold')))
-add('Belt',body,()=>edge('M102 182Q127 188 150 181L151 194Q124 202 103 193Z','#472d30')+trim('M103 184Q128 190 150 183M103 191Q127 199 151 192')+rep(7,i=>dot(107+i*6.25,189+2*Math.cos((i-3)*.65),1,'@gold'))+jewel(126,191,4.6))
-pair('Cape',(p,s)=>body(p)+R(.6*p.wind-s*p.b,128,141),()=>edge('M116 134Q62 129 58 166Q52 201 29 224L45 227L40 239Q88 234 109 187L110 161L123 143Z','@cape',1.42)+edge('M55 175Q46 203 25 227Q44 226 53 239Q61 231 75 228Q59 214 55 175Z','@coat',1.05)+path('M98 143Q69 145 59 171Q74 153 94 157L108 182L109 157Z','#517477','none',0,.63)+trim('M113 135Q77 137 66 155M106 161Q99 211 60 224L54 234Q41 224 28 225',1.75)+trim('M106 167Q101 218 55 237M37 219Q46 219 53 226L58 220L69 216',.75)+spark(51,214,3.8)+spark(59,206,1.85)+jewel(85,189,3.3))
-pair('Collar',body,()=>edge('M127 150Q113 130 99 138Q84 134 81 153Q97 148 105 170L91 184L106 180Q119 171 127 150Z','@ribbon',1.03)+trim('M87 149Q105 150 106 164L104 173L99 180M106 177Q122 165 123 149',1.2)+pen('M94 143Q109 142 117 151','#a6c5a5',.84)+spark(103,166,4.2))
-pair('Tie',(p,s)=>body(p)+R(.73*p.wind,128,154),()=>edge('M126 152L116 147L112 155L121 157L113 176L119 174L121 179L128 158Z','@bow',.86)+trim('M115 153L125 155L117 173'))
-add('Brooch',p=>body(p)+R(p.swing*.64,128,154),()=>dot(128,154,5.75,'#603833')+ring(128,154,4.5,'@gold',1.43)+jewel(128,154,3.8)+star(126.9,151,1.3))
+pair('Boot',(p,s)=>R(-s*Math.max(0,-s*p.shift)*.87,128+s*24,289),()=>edge('M96 241L119 244L119 271Q126 291 104 290C87 290 87 281 96 272Z','@coat',1.45)+edge('M94 259Q105 263 120 261L120 268Q106 273 94 267Z','@cream')+trim('M94 274Q104 269 119 275M92 283Q102 289 121 284',1.15)+jewel(106,270,2.4)+gleam('M95 281Q98 277 103 278',1.35))
+add('Petticoat',p=>skirt(p)+R(.23*p.sweep,127,193),()=>edge('M82 201L166 201Q193 216 205 247Q204 256 191 254Q187 264 172 260Q166 269 155 263Q151 271 136 265Q127 273 115 266Q105 272 97 264Q87 269 81 260Q68 265 63 255Q52 260 47 249Z','@cream',1.35)+rep(15,i=>tr(R(i*7-49,127,172),strand('M124 248L123 261M128 249L129 260',.45))))
+add('Skirt',skirt,()=>edge('M103 186L149 186Q189 208 198 244Q157 266 54 244Q68 215 103 186Z','@coat',1.3)+both(path('M114 201Q87 224 82 250L94 252Q95 226 114 201M123 203L113 254L121 255L124 231Z','#567073','none',0,.52)+trim('M74 248Q86 215 110 203M100 253Q105 220 119 204M120 255L125 209')+edge('M113 195Q83 217 68 251L50 247Q77 211 108 191Z','@cream',.93)+seam('M105 201Q76 217 60 248M92 207Q68 222 55 246')+pen('M96 205Q77 226 64 246','#629585',1.2)+trim('M72 244L120 251',1.5)+spark(87,237,4)+spark(93,228,1.8))+path('M127 213L140 255L121 255Z','@cream',ink,.85)+trim('M127 220L132 251'))
+add('Neck',p=>body(p)+T(0,p.b),()=>edge('M111 118L111 148L146 147L143 115Z','@skin'))
+add('Bodice',bodice,()=>edge('M110 135L92 145Q92 171 105 190L86 210L101 218L120 210L132 220L143 211L157 221L171 207L147 190L156 144L142 135Z','@coat')+edge('M108 143L144 141L139 188Q118 193 108 187L104 157Z','@cream',.87)+both(seam('M123 153L121 183M116 149L114 183')+trim('M107 197L96 208L104 213L117 204')+edge('M110 193L107 209L114 218L119 209L118 193Z','@cream',.67))+rep(3,i=>dot(126,165+i*7,1.62,'#794848')+dot(126,164.5+i*7,1.25,'@gold')))
+add('Belt',waist,()=>edge('M102 182Q127 188 150 181L151 194Q124 202 103 193Z','#472d30')+trim('M103 184Q128 190 150 183M103 191Q127 199 151 192')+rep(7,i=>dot(107+i*6.25,189+2*Math.cos((i-3)*.65),1,'@gold'))+jewel(126,191,4.6))
+pair('Cape',(p,s)=>shoulder(p,s)+R(.66*p.sweep-s*.77*p.b-.4*p.roll,128+s*21,141),()=>edge('M116 134Q62 129 58 166Q52 201 29 224L45 227L40 239Q88 234 109 187L110 161L123 143Z','@cape',1.42)+edge('M55 175Q46 203 25 227Q44 226 53 239Q61 231 75 228Q59 214 55 175Z','@coat',1.05)+path('M98 143Q69 145 59 171Q74 153 94 157L108 182L109 157Z','#517477','none',0,.63)+trim('M113 135Q77 137 66 155M106 161Q99 211 60 224L54 234Q41 224 28 225',1.75)+trim('M106 167Q101 218 55 237M37 219Q46 219 53 226L58 220L69 216',.75)+spark(51,214,3.8)+spark(59,206,1.85)+jewel(85,189,3.3))
+pair('Collar',(p,s)=>shoulder(p,s)+R(-s*.45*p.bank,128,154),()=>edge('M127 150Q113 130 99 138Q84 134 81 153Q97 148 105 170L91 184L106 180Q119 171 127 150Z','@ribbon',1.03)+trim('M87 149Q105 150 106 164L104 173L99 180M106 177Q122 165 123 149',1.2)+pen('M94 143Q109 142 117 151','#a6c5a5',.84)+spark(103,166,4.2))
+pair('Tie',(p,s)=>body(p)+T(0,p.b)+R(.8*p.wind+.47*p.swing,128,154),()=>edge('M126 152L116 147L112 155L121 157L113 176L119 174L121 179L128 158Z','@bow',.86)+trim('M115 153L125 155L117 173'))
+add('Brooch',p=>body(p)+T(0,p.b)+R(p.swing*.64,128,154),()=>dot(128,154,5.75,'#603833')+ring(128,154,4.5,'@gold',1.43)+jewel(128,154,3.8)+star(126.9,151,1.3))
 
-add('Embroidery',body,()=>both(pen('M46 220Q52 218 55 214Q53 220 58 220M47 221Q55 225 64 216M64 215Q60 216 61 212Q62 210 64 212Q66 215 61 217M86 218L81 220L83 213M100 222Q94 230 96 239M104 247Q106 236 111 229','#e9c48b',.5)+spark(108,241,1.9)+spark(68,221,1.53)+rep(5,i=>dot(83+i*3.1,243+i*.55,.57,'#fff0c1'))))
+add('Embroidery',skirt,()=>both(pen('M46 220Q52 218 55 214Q53 220 58 220M47 221Q55 225 64 216M64 215Q60 216 61 212Q62 210 64 212Q66 215 61 217M86 218L81 220L83 213M100 222Q94 230 96 239M104 247Q106 236 111 229','#e9c48b',.5)+spark(108,241,1.9)+spark(68,221,1.53)+rep(5,i=>dot(83+i*3.1,243+i*.55,.57,'#fff0c1'))))
 zone='脸部'
 add('Face',turn,()=>edge('M70 85C65 44 94 27 129 28C177 26 192 61 176 98C173 115 152 134 125 137C111 138 88 132 78 117Q70 108 70 85Z','@skin',1.22,'#774340')+path('M73 105Q89 121 96 114Q86 96 94 70Q107 96 126 100Q119 93 118 84Q128 93 134 95L133 76Q150 84 164 82Q167 98 157 105Q174 103 177 81L170 46H90Z','#da7679','none',0,.23))
 const features=p=>face(p)+R(-13,126,101)
@@ -151,20 +157,24 @@ add('Star_Gem',p=>pin(p)+R(9+p.swing*.52,178,49),()=>tr(T(178,49),rep(4,i=>tr(R(
  path('M0 -16L-4 -4L0 0L-14 0L-5 -4Z','#e7fff0')+star(0,0,6.1)+dot(7,6,.86,snow)+star(-8,7,2.4)))
 
 zone='笔记本电脑'
-const laptop=p=>body(p)+T(1.7*p.read,-6.8*p.read+.48*p.b)+R(-3.5*p.read+.48*p.wind,62,185)
-const panel=p=>laptop(p)+R(.6*p.wind+4*p.read,62,181)
-add('Sleeve_L',laptop,()=>edge('M73 160Q102 146 99 180Q97 205 68 222L49 195Z','@cape',1.26)+trim('M91 166L95 184L76 208'))
+// The hand and base share a rigid transform. Tilt the lid around the
+// actual hinge line, so the two ends stay attached throughout the lift.
+const laptop=p=>shoulder(p,-1)+T(9*p.reach+1.7*p.joy+p.grip,-11.2*p.reach+.57*p.b+1.5*p.joy)+R(3.2*p.reach+.55*p.swing-.49*p.roll,63,185)
+const panel=p=>laptop(p)+T(22,179)+R(12.265,0,0)+
+ 'skewX('+(-7.3*p.reach)+') scale(1 '+(1-.16*p.reach)+') '+R(-12.265,0,0)+T(-22,-179)
+add('Sleeve_L',p=>shoulder(p,-1)+T(3.9*p.reach,.6*p.b-4*p.reach)+R(5.5*p.reach+.37*p.sweep,91,161),()=>edge('M73 160Q102 146 99 180Q97 205 68 222L49 195Z','@cape',1.26)+trim('M91 166L95 184L76 208'))
 add('Keyboard',laptop,()=>edge('M12 171L60 169L93 181Q102 184 97 188L64 193L22 180Z','@case',1.4)+edge('M15 171L61 167L98 181L62 188Z','#34444e',.82)+rep(4,j=>rep(9,i=>tr(T(42+i*3.86+j*4.8,170+i*1.21+j*1.05),path('M0 0L3 1L0 1.5L-3 .5Z',i===4?'#c29762':'#6d8584'))))+trim('M60 188L97 182M89 187L94 186'))
 add('Laptop',panel,()=>edge('M11 132Q10 128 15 129L54 136Q58 137 59 141L68 185Q68 190 62 189L22 179Z','@case',1.36)+edge('M14 132L55 139L65 186L24 176Z','@glass',.69,'#e6be87')+path('M14 132L55 139L24 166Z','#91a79b','none',0,.1)+trim('M15 133L54 140L56 145M61 177L63 184L52 181',.54)+rep(2,i=>tr(T(19+i*37,137+i*41),spark(0,0,1.66))))
 add('Code',panel,p=>pen('M32 152L26 156L34 162M45 154L51 160L46 164M41 151L36 165','#fffae5',1.81)+pen('M49 172l6 1','#94ffcf',1.48,.33+.67*p.led))
 add('Palm_L',laptop,()=>edge('M36 176Q34 177 35 181Q36 190 48 195L52 202L62 194L54 187L51 180Q48 177 47 181Q45 173 42 178Q39 172 38 178Z','@hand',1.06)+pen('M38 177Q40 185 44 187M42 178Q44 184 47 185M47 181L50 185','#be7466',.72)+gleam('M40 178L41 181M45 179L46 181',.67))
-add('Cuff_L',laptop,()=>edge('M43 198L57 186L65 190L68 196L62 209L50 205Z','@cream')+edge('M39 201Q46 194 59 190Q68 204 82 204Q59 226 53 246L40 239Q44 224 39 201Z','@cream',1.14)+seam('M41 207Q53 203 59 194M45 238Q54 207 68 202M51 239L64 217')+pen('M49 230Q54 208 63 203Q54 199 55 206L61 206M54 213Q53 207 49 210Q49 214 54 213','#4b826c',.97)+trim('M44 237L52 242L59 228',1.25)+jewel(56,198,2.2))
+add('Cuff_L',p=>laptop(p)+R(.95*p.sweep-.56*p.swing,56,197),()=>edge('M43 198L57 186L65 190L68 196L62 209L50 205Z','@cream')+edge('M39 201Q46 194 59 190Q68 204 82 204Q59 226 53 246L40 239Q44 224 39 201Z','@cream',1.14)+seam('M41 207Q53 203 59 194M45 238Q54 207 68 202M51 239L64 217')+pen('M49 230Q54 208 63 203Q54 199 55 206L61 206M54 213Q53 207 49 210Q49 214 54 213','#4b826c',.97)+trim('M44 237L52 242L59 228',1.25)+jewel(56,198,2.2))
 zone='手势'
-// The fingertip is anchored to the jaw, the elbow sits inside the cape.
-const gesture=p=>turn(p)+T(.86*p.x,.74*p.y+2*p.joy)+R(-p.wind*.5-5*p.read,147,123)
-add('Sleeve_R',body,()=>edge('M147 169Q152 140 169 152Q185 162 178 191L173 208Q158 202 149 185Z','@cape',1.19)+trim('M165 159Q181 173 174 194',1.3))
+// The fingertip follows the jaw, relaxing down the cheek while reading.
+// The separate shoulder pivot keeps the elbow safely under the cuff.
+const gesture=p=>turn(p)+T(.86*p.x+2.6*p.reach,.74*p.y+2*p.joy+8*p.reach)+R(-p.wind*.5-7*p.reach+2.2*p.joy,147,123)
+add('Sleeve_R',p=>shoulder(p,1)+T(.78*p.x,3*p.reach)+R(.83*p.tilt-5*p.reach,161,154),()=>edge('M147 169Q152 140 169 152Q185 162 178 191L173 208Q158 202 149 185Z','@cape',1.19)+trim('M165 159Q181 173 174 194',1.3))
 add('Point',gesture,()=>edge('M151 158L149 148Q139 145 142 140Q139 137 142 135Q140 132 145 131L148 132L145 124Q145 116 149 120Q154 126 155 132Q161 135 160 148L165 156L156 162Z','@hand',1.08)+pen('M144 131Q150 128 151 134Q147 133 142 135M142 140Q146 137 151 138Q153 135 151 134M151 138Q154 142 146 143M152 128L155 133','#ad635e',.68)+gleam('M147 121L149 125M145 136L148 135',.87))
-add('Cuff_R',gesture,()=>edge('M146 155L148 151L151 152L151 155L156 153L159 149L162 150L164 145L168 150L167 157L153 167Z','@cream',.93)+edge('M145 159Q160 156 165 150Q174 157 174 175Q181 193 167 215L157 222Q156 198 148 190Q141 175 145 159Z','@cream',1.21)+seam('M146 162Q160 162 166 154Q172 162 170 172M157 218Q163 201 159 190M166 168Q163 180 170 192L163 213M151 166L153 184')+pen('M163 203C167 192 155 184 160 175Q165 167 162 161M160 180Q154 181 155 176Q157 174 160 180M161 185Q168 176 166 184Q164 187 161 185M162 192Q157 187 156 192Q157 195 162 192','#619275',.93)+jewel(159,164,2.65)+trim('M150 166Q167 157 168 160M160 216Q176 202 173 189'))
+add('Cuff_R',p=>gesture(p)+R(.83*p.sweep-.64*p.tilt,156,154),()=>edge('M146 155L148 151L151 152L151 155L156 153L159 149L162 150L164 145L168 150L167 157L153 167Z','@cream',.93)+edge('M145 159Q160 156 165 150Q174 157 174 175Q181 193 167 215L157 222Q156 198 148 190Q141 175 145 159Z','@cream',1.21)+seam('M146 162Q160 162 166 154Q172 162 170 172M157 218Q163 201 159 190M166 168Q163 180 170 192L163 213M151 166L153 184')+pen('M163 203C167 192 155 184 160 175Q165 167 162 161M160 180Q154 181 155 176Q157 174 160 180M161 185Q168 176 166 184Q164 187 161 185M162 192Q157 187 156 192Q157 195 162 192','#619275',.93)+jewel(159,164,2.65)+trim('M150 166Q167 157 168 160M160 216Q176 202 173 189'))
 
 // Angles are in degrees. Keep every channel numeric for motion blending.
 export function pose(t=0,x=0,y=0,mode='idle'){
@@ -173,12 +183,37 @@ export function pose(t=0,x=0,y=0,mode='idle'){
  const blip=(start,dur)=>Math.max(0,1-Math.abs(t%6.8-start)/dur)
  const shut=still?0:Math.min(1,1.34*Math.max(blip(2.35,.17),blip(5.42,.155),blip(5.73,.14)))
  const openness=Math.min(1-shut,1-.21*read)
- return {x:x*(1-read)*.85+.08*pulse(1.13)-.71*read,y:y*(1-read)*.64+read*.84+.06*pulse(1.61),
-  b:1.55*pulse(2.19),wind:1.5*pulse(1.72)+.8*pulse(2.25,.4)-1.4*x,
-  tilt:2.55*x*(1-read)+pulse(1.25)+wink*4.6-read*5.7,swing:2.8*pulse(2.2,-.8)-2.4*x,
+ const speech=+(mode==='talk')
+ const aim=x*(1-read)*.85+.08*pulse(1.13)-.71*read
+ const roll=2.35*aim+1.27*pulse(1.58,-.38)-2.2*read+2.25*wink+.67*speech*pulse(5)
+ const tilt=2.55*x*(1-read)+pulse(1.25)+wink*4.6-read*5.7
+ const flow=roll+tilt
+ return {x:aim,y:y*(1-read)*.64+read*.84+.06*pulse(1.61),
+  b:1.97*pulse(1.87)+.46*pulse(3.74,-.8)-1.26*joy+.68*read,
+  shift:1.3*aim+1.45*pulse(1.58,-.74)+1.62*wink,roll,tilt,
+  bank:1.32*read-1.11*joy+.59*pulse(1.87,-.67),
+  reach:read,grip:-1.6*aim+1.04*pulse(1.87,-.93),
+  nod:.77*pulse(1.87,-.55)+1.7*read-.82*joy+speech*.78*pulse(5.5,-.4),
+  wind:1.27*pulse(1.72)+.65*pulse(2.25,.4)-.21*flow,
+  swing:2.8*pulse(2.2,-.8)-.48*flow,sweep:2.3*pulse(1.58,-1.34)-.36*flow,
   lookX:x*(1-read)+read*(-1+.45*pulse(3.21)),lookY:y*(1-read)+read*1.15,read,joy,
   led:.5+.5*pulse(5.4),opennessL:mode==='smile'||wink?0:openness,opennessR:mode==='smile'?0:openness,
   mouth:mode==='talk'?.06+.89*Math.abs(pulse(8)*.72+pulse(13)*.28):.05+.81*joy-.04*read}
+}
+// Delayed joints have their own time constants. For the live stage
+// use the previous frame at any refresh rate. Preview loops can instead
+// sample the same filter for a full cycle before exporting.
+export function follow(p,target,seconds){
+ const fast=1-Math.exp(-11*seconds)
+ for(const key in p){
+  const instant=key.startsWith('openness')&&target[key]<.95&&!target.joy&&!target.read
+  const rate=key==='sweep'?4.7:key==='swing'?5.7:key==='wind'?7.3:
+    key==='reach'?6.6:key==='grip'?5.9:key==='shift'?7:key==='roll'?8.1:0
+  const ease=instant?1:rate?1-Math.exp(-rate*seconds):fast
+  p[key]+=(target[key]-p[key])*ease
+  if(Math.abs(p[key]-target[key])<.0001)p[key]=target[key]
+ }
+ return p
 }
 export const parts=layers.map(({name,group})=>({name,group}))
 export function frame(p,only){

@@ -213,13 +213,13 @@ function bind(tx,ty,p,w,cloth,b){
 }
 function arm(p,b){
  const arc=p.armArc||0
- const a=(p.wave*39+p.cover*(-7)+p.tap*1.5+arc)*radians,c=Math.cos(a),s=Math.sin(a)
+ const a=(p.wave*39+p.cover*(-7)+p.tap*1.5+arc+p.slide*11)*radians,c=Math.cos(a),s=Math.sin(a)
  const tilt=(p.tilt+.26*(p.roll||0))*radians
  const hold=(1-p.wave)*(1-p.cover)*(1-(p.release||0))
  const dx=49*p.wave-87*p.cover+hold*(p.turn*.78+76*tilt+p.tap*8)
  const dy=-93*p.wave-3*p.cover+hold*(p.nod*.74+114*tilt+p.tap*8)+p.lift-p.shoulder*.44
- const ex=788+dx-24*p.curl+blend(b.armX,b.nx,hold)+(p.swingX||0)
- const ey=946+dy-77*p.curl*hold+blend(b.armY,b.ny,hold)+(p.swingY||0)
+ const ex=788+dx+p.slide*12-24*p.curl+blend(b.armX,b.nx,hold)+(p.swingX||0)
+ const ey=946+dy+p.slide*106-77*p.curl*hold+blend(b.armY,b.ny,hold)+(p.swingY||0)
  const wx=ex-20*c+170*s,wy=ey-20*s-170*c
  const wave=p.wave>=.5
  const unfurl=fade(.49,.89,p.wave)
@@ -298,22 +298,94 @@ function gesture(x,y,a,art,p,dest,temp){
  sample(art.sleeve,h+swing*(p.wrist*.44-p.bounce*.4),k,temp)
  over(dest,temp)
 }
-// The computer and the fingers gripping it move as one rigid object.
-// Flex just the fabric at the elbow and below the cuff.
-function carry(x,y,sx,sy,b,p,art,dest,tmp){
- if(x>620||y<428||y>1300||x< -125)return
- const dx=x-b.bx,dy=y-b.by
- let u=231+b.bc*dx+b.bs*dy,v=898+b.bc*dy-b.bs*dx
- if(v>910){
-  const w=fade(920,1135,v)
-  u+=w*(.47*(p.lagX||0)-.7*p.tail+.31*(p.bendX||0))
-  v+=w*(.42*(p.lagY||0)-.4*p.bounce)
-  // Pin the back edge under the embroidered cape without moving the hinge.
-  const tuck=fade(299,406,u)*fade(910,987,v)*fade(1095,1020,v)
-  u=blend(u,sx,tuck);v=blend(v,sy,tuck)
+// Two planes share the same hinge. Project the base and the lid separately
+// so the raised edge follows a circular arc even as the wrists turn.
+function device(p,b){
+ const lap=p.lap,tuck=p.tuck,loose=p.loose
+ const tilt=Math.atan2(b.bs,b.bc)*(1-lap)-.105*tuck
+ const c=Math.cos(tilt),s=Math.sin(tilt)
+ const x=blend(b.bx-8+156*tuck,524,lap)
+ const y=blend(b.by-22-12*tuck,1120,lap)
+ const width=241+93*lap+51*tuck,rise=32-24*lap-10*tuck
+ const X=width*c-rise*s,Y=width*s+rise*c
+ const U=148-88*lap-48*tuck,V=-42-43*lap-18*tuck
+ function plane(u,v){
+  const A=c*u-s*v,B=c*v+s*u,det=X*B-Y*A
+  return {i:B/det,j:-A/det,k:-Y/det,l:X/det}
  }
- sample(art.carried,u,v-570,tmp)
- over(dest,tmp)
+ const q=1.89*(1-p.fold)
+ const base=plane(U,V),lid=plane(U*Math.cos(q),V*Math.cos(q)-213*Math.sin(q))
+ // Foreshorten the forearm while the palm turns over the left corner.
+ const reach=fade(.15,.95,loose)
+ const forearm=.95-.74*reach,elbow=305-10*reach
+ const angle=tilt+.55*tuck-.16*lap
+ const hx=x-6-38*tuck-105*lap-36*loose,hy=y+22-11*lap
+ const brace=Math.atan2(hy-989,hx-elbow)
+ const span=Math.max(130,Math.hypot(hx-elbow,hy-989))
+ return {x,y,base,lid,lap,tuck,loose,elbow,rc:Math.cos(forearm),rs:Math.sin(forearm),
+  length:.39+.28*reach,restY:989-.36*p.shoulder+15*reach,
+  hx,hy,span,uc:Math.cos(brace),us:Math.sin(brace),hc:Math.cos(angle),hs:Math.sin(angle)}
+}
+function chassis(plane,x,y,lid,tint,atlas,col,tmp){
+ const u=.5+x*plane.i+y*plane.j,v=x*plane.k+y*plane.l
+ if(u<0||u>1||v<0||v>1)return
+ sample(atlas,4+544*u,lid?332-328*v:340+324*v,tmp)
+ if(tint<1)for(let k=0;k<3;k++)tmp[k]*=tint
+ over(col,tmp)
+}
+function carry(x,y,d,p,art,dest,tmp){
+ if(x>870||y<398||y>1310||x< -125)return
+ const dx=x-d.x,dy=y-d.y,atlas=art.hinge
+ if(d.lap>.12&&x<538&&y>668&&y<1110){
+  // The upper sleeve stays between the shoulder and the supported elbow.
+  const v=(y-791)/205
+  const u=x-blend(414,d.elbow,v)
+  sample(art.upper,108-1.6*u,57+267*v,tmp)
+  over(dest,tmp,fade(.12,.79,d.lap))
+ }
+ if(d.lap>.49&&d.loose<.245&&y>866){
+  // The cuff swings behind the lower rim before the fingers let go.
+  const a=x-d.elbow,b=y-d.restY
+  const u=(d.uc*a+d.us*b)*335/d.span+72,v=(-d.us*a+d.uc*b)/.69+80
+  if(v>0&&v<192&&u<431){
+   sample(atlas,u,672+v,tmp)
+   over(dest,tmp,fade(.49,.84,d.lap)*(1-fade(.175,.245,d.loose)))
+  }
+ }
+ if(d.lap&&dy> -96){
+  const shade=.27*d.lap*fade(1,.38,((dx-30)/219)**2+(dy/66)**2)
+  for(let k=0;k<3;k++)dest[k]*=1-shade
+ }
+ if(dy<82&&dy> -278){
+  chassis(d.base,dx,dy-17,false,.27,atlas,dest,tmp)
+  chassis(d.base,dx,dy-9,false,.51,atlas,dest,tmp)
+  chassis(d.base,dx,dy,false,1,atlas,dest,tmp)
+  chassis(d.lid,dx,dy+4,true,1,atlas,dest,tmp)
+ }
+ // The grip travels with the hinge until the base is supported by her lap.
+ // Compress the hanging cuff as it comes to rest on the skirt.
+ if(d.loose<.245){
+  const a=x-d.hx,b=y-d.hy
+  let u=217+d.hc*a+d.hs*b,v=d.hc*b-d.hs*a
+  if(v>0){
+   v/=1-.71*d.lap-.15*d.tuck
+   const w=fade(22,237,v)
+   u+=w*(.47*(p.lagX||0)-.7*p.tail+.31*(p.bendX||0))
+   v+=w*(.42*(p.lagY||0)-.4*p.bounce)
+  }
+  if(v>=-57&&u>=150&&u<=470){
+   sample(atlas,u,922+v,tmp)
+   over(dest,tmp,(1-fade(.175,.245,d.loose))*(1-fade(.52,.92,d.lap)*fade(22,75,v)))
+  }
+ }
+ if(d.loose>.175){
+  const a=x-d.elbow,b=y-d.restY
+  const u=(d.rc*a+d.rs*b)/d.length+72,v=(-d.rs*a+d.rc*b)/.71+80
+  if(v>0&&v<192){
+   sample(atlas,u,672+v,tmp)
+   over(dest,tmp,fade(.175,.245,d.loose))
+  }
+ }
 }
 function twinkle(x,y,cx,cy,r,gain,col){
  if(gain<=0||Math.abs(x-cx)>r||Math.abs(y-cy)>r)return
@@ -361,7 +433,7 @@ export function makePlayer(art,width,view=cameras.stage){
  const X=new Float64Array(nx*ny),Y=new Float64Array(nx*ny)
  const originX=view[0]+pitch*.5-.5,originY=view[1]+pitch*.5-.5
  function render(p,transparent=false){
-  const sheet=update(p),b=skeleton(p),a=arm(p,b),marks=sleepMarks(p)
+  const sheet=update(p),b=skeleton(p),a=arm(p,b),d=device(p,b),marks=sleepMarks(p)
   const w=p.strideTime?stance(p.strideTime,p.onDesk,view[2]<1000):null
   const cloth=w?clothAt(p.strideTime,p):null
   const x0=w?627+(originX-w.x)/w.scale:originX,y0=w?(originY-w.y)/w.scale:originY
@@ -395,7 +467,7 @@ export function makePlayer(art,width,view=cameras.stage){
      col[2]=blend(238-shade*6,col[2],alpha)
     }
     col[3]=alpha
-    carry(tx,ty,sx,sy,b,p,art,col,temp)
+    carry(tx,ty,d,p,art,col,temp)
     gesture(tx,ty,a,art,p,col,temp)
     if(p.spark>.001){
      twinkle(sx,sy,890,216,47,p.spark,col)

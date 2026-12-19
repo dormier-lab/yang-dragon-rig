@@ -192,7 +192,7 @@ namespace YangDesktop
         public static int Distance(int side) { return (int)Math.Round(side * .15); }
         public static double Progress(double ms)
         {
-            double t = Math.Min(1, Math.Max(0, (ms - 1210) / 1240));
+            double t = Math.Min(1, Math.Max(0, (ms - 1710) / 1240));
             return t * t * (3 - 2 * t);
         }
         public static int Direction(int x, int side, Rectangle area)
@@ -205,7 +205,7 @@ namespace YangDesktop
             var area = new Rectangle(-1920, -100, 1920, 1000);
             if (Clamp(new Point(-30, 1000), 200, area) != new Point(-200, 700)
                 || Direction(-200, 200, area) != -1 || Direction(-1910, 200, area) != 1
-                || Distance(200) != 30 || Progress(1210) != 0 || Progress(1830) != .5 || Progress(2450) != 1)
+                || Distance(200) != 30 || Progress(1710) != 0 || Progress(2330) != .5 || Progress(2950) != 1)
                 throw new InvalidOperationException("Geometry test failed");
         }
     }

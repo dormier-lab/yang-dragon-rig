@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>小泱 · 桌面版</title>
+<title>小泱 · 矢量分层实验</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--gold:#f2d69a;--ink:#fffaed;--paper:#102e33;--sky:#071d23;--soft:#b6d4ca;--stroke:#cfdebc55}
@@ -12,7 +12,7 @@ body{background:var(--sky);font:15px/1.5 system-ui,'Microsoft Yahei',sans-serif;
 body.day{color-scheme:light;--sky:#faf8ec;--ink:#15443d;--paper:#fffef6;--gold:#986226;--soft:#38645c;--stroke:#458a7947}
 button,select{font:inherit;color:inherit;cursor:pointer;background:none;border:0;border-radius:12px;padding:10px 14px;touch-action:manipulation}
 button:hover,select:hover{background:#9395b326}
-button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 #studio{position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;background:radial-gradient(ellipse at 50% 45%,#347568 0,#1b4545 41%,#102b31 77%,#0a2027 100%)}
 .day #studio{background:radial-gradient(ellipse at 50% 45%,#c3eadb,#eff5e7 56%,#fff8e9)}
@@ -26,6 +26,9 @@ header{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:flex-
 header>*{pointer-events:auto}
 h1{font:600 clamp(28px,3vw,46px)/1.28 'Songti SC',SimSun,serif;letter-spacing:.11em;margin:8px 0}
 h1 small{font-size:.5em;letter-spacing:.16em}
+.editions{display:flex;align-items:baseline;gap:11px;color:var(--soft);font-size:13px;letter-spacing:.015em}
+.editions a{color:inherit;text-underline-offset:.28em;text-decoration-color:var(--stroke)}
+.editions a:hover,.editions a:focus-visible{color:var(--gold);text-decoration-color:currentColor}
 .kicker{font:12px Georgia,serif;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
 .tools,nav{display:flex;align-items:center;gap:4px;padding:5px;border:1px solid var(--stroke);border-radius:20px;background:color-mix(in srgb,var(--paper) 93%,transparent);box-shadow:0 12px 30px #04092128}
 .tools button{min-width:42px;padding:10px}
@@ -67,13 +70,16 @@ nav button[aria-pressed=true]{background:linear-gradient(120deg,#e3f7d8,#85dec1)
 @media(max-aspect-ratio:1/1){#model{inset:10% 0 12%}#model>svg{width:min(100vw,78.2dvh)}#map svg{top:55%}h1{font-size:25px}.kicker{font-size:10px}.tools{gap:0}#open span{display:none}#panel{max-height:49dvh;top:auto;bottom:5px;left:50%;transform:translateX(-50%);width:98%}.inspection #model{inset:8% 0 49%}.inspection #model>svg{width:auto;height:100%}.inspection footer{display:none}}
 @media(max-width:620px){nav{gap:2px;padding:5px}nav button{flex-direction:column;font-size:13px;min-width:min(16vw,65px);padding:9px 5px;gap:3px}#model{inset:15% 0 13%}#model>svg{width:min(100vw,64dvh)}#map svg{top:51%}footer{bottom:max(3dvh,env(safe-area-inset-bottom))}#studio{background-color:var(--sky)}}
 @media(max-height:500px){#studio #model{inset:0 0 44px}header{padding:9px}.hint,.kicker{display:none}h1{font-size:22px}#panel{top:65px;bottom:8px;width:255px}nav{padding:3px;gap:2px}nav button{font-size:12px;min-width:56px;padding:6px}nav svg{display:none}footer{bottom:4px}}
+@media(max-width:580px),(max-height:500px){.editions{font-size:11px;gap:8px}h1{margin:3px 0 5px}}
+@media(max-width:370px){header{padding:10px}.tools button{min-width:36px;padding:7px}.kicker{display:none}h1{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <main id="studio">
 <div id="sky" aria-hidden="true"></div><div id="map" aria-hidden="true"></div>
-<header><div><div class="kicker">✧ &nbsp; Little Coder</div><h1>小泱 <small>桌面版</small></h1></div>
+<header><div><div class="kicker">✧ &nbsp; Little Coder</div><h1>小泱 <small>早期矢量稿</small></h1>
+<div class="editions"><span>手绘版</span><a href="https://github.com/dormier-lab/yang-dragon-rig/tree/main/actions" target="_blank" rel="noopener noreferrer">动作集 ↗</a><a href="https://github.com/dormier-lab/yang-dragon-rig/tree/main/pet" target="_blank" rel="noopener noreferrer">桌宠 ↗</a></div></div>
 <div class="tools"><button id="theme" aria-label="切换日夜" title="切换日夜"></button><button id="play" aria-label="暂停" title="暂停"></button><button id="open" aria-expanded="false" aria-controls="panel" aria-label="图层"></button></div></header>
 <div id="model" role="img" aria-label="绿眸、银发侧辫的小泱托着笔记本电脑，右侧发带上有一颗薄荷色四芒星。"></div>
 <div class="hint">移动指针引导视线，轻点角色眨眼</div>

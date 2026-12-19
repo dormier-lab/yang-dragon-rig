@@ -82,6 +82,13 @@ for(const [key,t] of [['sleep',2.26],['debug',.95],['talk',.56],['talk',1.46]]){
  assert.ok(pose.quiet>.95 && pose.jaw>.2 && pose.jaw<=.55)
 }
 assert.equal(motion('sleep',2.52).jaw,0)
+// In the short nod the fingers slide down and curl. They take longer
+// than the head to recover and never fully release the computer.
+const droop=motion('sleep',1.95),jolt=motion('sleep',2.22)
+assert.ok(droop.slide>.95 && droop.curl>.9 && droop.point>12)
+assert.ok(droop.lap>.5 && droop.fold>.25 && droop.fold<.6 && !droop.loose)
+assert.ok(jolt.nod<0 && jolt.slide>.75 && jolt.lap>.5,'hand jumped with the head')
+for(const key of ['slide','curl','lap','fold'])assert.equal(motion('sleep',2.9)[key],0)
 // The nap plays its lead-in only once. The repeating section and APNG
 // must never pass through an awake pose, even with a long running clock.
 const sleeping=Buffer.from(render(motion('nap',0),true))
@@ -96,6 +103,9 @@ for(let j=0;j<=256;j++){
  assert.equal(p.right,1)
  assert.equal(p.jaw,0)
  assert.equal(p.curl,1)
+ assert.equal(p.lap,1)
+ assert.equal(p.fold,1)
+ assert.equal(p.loose,1)
  assert.equal(p.asleep,1)
  assert.equal(p.drowsy,1)
  assert.equal(p.blush,0)
@@ -111,17 +121,45 @@ for(let j=0;j<=100;j++){
   const before=napPose(nap.enter*(j-1)/100,true)
   assert.ok(p.left>=before.left)
   assert.ok(p.asleep>=before.asleep)
+  for(const key of ['lap','fold','loose'])assert.ok(p[key]>=before[key] && p[key]-before[key]<.06,key+' jumped')
  }
+ // The base reaches the lap first. Keep a grip until it is supported.
+ assert.ok(p.lap>=p.fold && p.fold>=p.loose)
+ if(p.loose>.1)assert.ok(p.lap>.97 && p.fold>.75)
  if(p.asleep===1)assert.equal(p.left,1)
  if(p.asleep>0)assert.ok(p.left>.8)
  const awake=napPose(finish+(1-j/100)*nap.exit,true)
- assert.ok(Math.abs(awake.asleep-p.asleep)<1e-8)
+ for(const key of ['asleep','lap','fold','loose'])assert.ok(Math.abs(awake[key]-p[key])<1e-8)
 }
 assert.ok(!sleeping.equals(Buffer.from(render(motion('nap',1.8),true))))
+// Measure the middle 80% of the actual rise and descent in seconds.
+// Extending the lead-in alone should not pass this pacing check.
+function transfer(start,end,direction){
+ let previous=0,first,last
+ for(let i=0;i<=Math.ceil((end-start)*120);i++){
+  const t=Math.min(start+i/120,end),{rise}=stance(t,true)
+  const progress=direction==='up'?rise:1-rise
+  assert.ok(progress>=previous && progress-previous<.015,'abrupt weight transfer at '+t)
+  if(progress>=.1 && first===undefined)first=t
+  if(progress>=.9 && last===undefined)last=t
+  previous=progress
+ }
+ assert.equal(previous,1)
+ return last-first
+}
+assert.ok(transfer(0,walk.start,'up')>.55)
+assert.ok(transfer(walk.stand,walk.cycle,'down')>.7)
+const seated=stance(0,true),lean=stance(.38,true)
+assert.ok(lean.rise===0 && lean.y>seated.y+4 && walkPose(.38).bendX>20,'missing anticipation')
+for(const t of [.78,5.43]){
+ const w=stance(t,true),leg=w.feet[0]
+ assert.ok(leg.kneeX-leg.x>25 && w.rise>.2 && w.rise<.6,'knee did not bend at '+t)
+ if(t>walk.stand)assert.ok(w.x<seated.x-40 && walkPose(t).bendX>25,'pelvis did not move back')
+}
 // Seated support, waistband pin, clearance and local lift over a raised knee.
 assert.equal(clothAt(0).drop,0)
 assert.equal(clothAt(walk.cycle).drop,0)
-const settledCloth=clothAt(4)
+const settledCloth=clothAt(walk.stand)
 assert.ok(settledCloth.drop>100 && settledCloth.drop<130)
 assert.ok(coatUV(850,1220,settledCloth)[0]>930,'coat did not draw inward')
 for(let i=0;i<=Math.round(walk.cycle*120);i++){
@@ -131,7 +169,8 @@ for(let i=0;i<=Math.round(walk.cycle*120);i++){
  const clearance=Math.max(0,w.ground-w.y-1248)
  for(const h of [c.drop,...c.hem])assert.ok(h>=-1e-6 && h<=clearance+1e-6,'skirt clearance at '+t)
 }
-for(const t of [1.52,2.18]){
+const passing=[walk.start+.31,walk.start+.97]
+for(const t of passing){
  const c=clothAt(t)
  assert.ok(hemAt(c,650)<hemAt(c,335)-30,'skirt should lift locally over the knee')
  // The knee is down by heel strike. Allow a short secondary bounce as
@@ -139,33 +178,49 @@ for(const t of [1.52,2.18]){
  assert.ok(Math.abs(hemAt(clothAt(t+.25),650)-settledCloth.drop)<2,'lift persisted after landing')
  assert.ok(Math.abs(hemAt(clothAt(t+.34),650)-settledCloth.drop)<5,'excessive rebound')
 }
-assert.ok(Math.abs(hemAt(clothAt(2.85),650)-settledCloth.drop)<2)
-for(const [a,b] of [[.33,.65],[1.54,2.16],[3,3.24],[4.59,4.86]]){
+assert.ok(Math.abs(hemAt(clothAt(walk.start+walk.advanceDuration+.4),650)-settledCloth.drop)<2)
+for(const [a,b] of [[.44,.95],[2.04,2.66],[3.5,3.74],[5.43,5.86]]){
  const first=walkPose(a),last=walkPose(b)
  assert.ok(Math.abs(first.roll-last.roll)>2,'rib cage held still '+a)
  assert.ok(Math.abs(first.lagX)+Math.abs(last.lagX)>2,'missing follow through '+a)
 }
-for(const t of [1.52,2.18]){
+for(const t of passing){
  const p=walkPose(t)
  assert.ok(p.roll*p.hip<0,'shoulders and hips must counter-rotate')
  assert.ok(p.armArc>110&&p.wave===0,'hand stuck to cheek')
 }
-assert.ok(walkPose(3.28).wave>.97&&walkPose(3.28).left>.85)
-assert.equal(walkPose(4).armArc,0)
+assert.ok(walkPose(3.78).wave>.97&&walkPose(3.78).left>.85)
+assert.equal(walkPose(walk.stand).armArc,0)
+// An animated channel that the renderer ignores still passes pose tests.
+// Isolate each one and require a visible change, excluding transparent RGB.
+for(const [pose,keys] of [[motion('nap',0),['lap','fold','loose']],[droop,['slide']],[walkPose(passing[0]),['tuck']]]){
+ const frame=Buffer.from(render(pose,true))
+ for(const key of keys){
+  const other=render({...pose,[key]:0},true)
+  let changed=0
+  for(let i=0;i<frame.length;i+=4){
+   if(Math.max(frame[i+3],other[i+3])<128)continue
+   for(let j=i;j<i+4;j++)if(Math.abs(frame[j]-other[j])>18){changed++;break}
+  }
+  assert.ok(changed>500,key+' had no visible effect on the pose')
+ }
+}
 // The nearer leg passes in front on the first step, then the farther
 // one passes behind. Test contact in screen space, including window travel.
 for(const desk of [true,false]){
  const screenFoot=(i,t)=>{
-  const u=Math.max(0,Math.min(1,(t-1.21)/1.24))
+  const u=Math.max(0,Math.min(1,(t-walk.start)/walk.advanceDuration))
   return stance(t,desk).feet[i].x+(desk?267*u*u*(3-2*u):0)
  }
- const restX=[screenFoot(0,1.21),screenFoot(1,1.21)]
+ const restX=[screenFoot(0,walk.start),screenFoot(1,walk.start)]
  const step=267*(desk?1:.75)
  assert.ok(restX[1]<restX[0])
  const seen=new Set(),crossings=[]
  let prev=-1
- for(let i=0;i<=124;i++){
-  const t=1.21+i/100,{feet}=stance(t,desk)
+ for(let i=0;i<=Math.round(100*walk.advanceDuration);i++){
+  const t=walk.start+i/100,{feet}=stance(t,desk)
+  const p=walkPose(t)
+  assert.ok(p.tuck>.95 && p.fold>.5 && p.fold<.8 && !p.loose,'computer not tucked under arm')
   assert.ok(feet[0].air*feet[1].air<1e-10)
   const order=Math.sign(feet[1].x-feet[0].x)
   if(order!==prev)crossings.push(t)
@@ -174,7 +229,7 @@ for(const desk of [true,false]){
    seen.add(f.key)
    assert.ok(f.kneeY<f.ankleY && f.ankleY<f.y)
    assert.ok(f.y<=f.ground+1e-7)
-   const start=j===0?1.89:1.21,end=j===0?2.45:1.77
+   const start=walk.start+(j===0?.68:0),end=walk.start+(j===0?walk.advanceDuration:.56)
    if(t>start&&t<end)continue
    const target=restX[j]+(t>=end?step:0)
    assert.ok(Math.abs(screenFoot(j,t)-target)<1e-7,'support foot slips')
@@ -183,7 +238,7 @@ for(const desk of [true,false]){
  }
  assert.equal(seen.size,8)
  assert.equal(crossings.length,2)
- assert.ok(crossings[0]<1.77&&crossings[1]>1.89)
+ assert.ok(crossings[0]<walk.start+.56&&crossings[1]>walk.start+.68)
 }
 const standing=Buffer.from(render(walkPose(walk.stand,true),true))
 assert.ok(!neutral.equals(standing))

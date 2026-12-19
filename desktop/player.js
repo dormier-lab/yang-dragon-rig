@@ -35,12 +35,8 @@ const run=(dt,force=false)=>{
   const tx=active?px:.21*Math.sin(t*.9), ty=active?py:Math.sin(t*1.1)*.08
   x+=(tx-x)*soft;y+=(ty-y)*soft
   const target=pose(t,x,y,t<held?'wink':mode)
-  const ease=force?1:1-Math.exp(-dt*11)
-  for(const key in p){
-    const instant=key.startsWith('openness')&&target[key]<.95&&t>=held&&mode!=='wink'&&mode!=='smile'&&mode!=='read'
-    p[key]+=(target[key]-p[key])*(instant?1:ease)
-    if(Math.abs(p[key]-target[key])<.001)p[key]=target[key]
-  }
+  if(force)Object.assign(p,target)
+  else follow(p,target,dt)
   for(const [i,part] of frame(p).entries()){
     const n=nodes[i]
     n.setAttribute('transform',part.transform)

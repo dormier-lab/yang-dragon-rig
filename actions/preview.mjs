@@ -3,17 +3,18 @@ import {writeFileSync} from 'node:fs'
 import gif from 'gifenc'
 import {createRenderer} from './render.mjs'
 
-import {clips,motion} from './motion.mjs'
+import {clips,motion,napPose,nap as timing} from './motion.mjs'
 const grid=process.argv.includes('--grid'),wake=process.argv.includes('--wake')
 const detail=process.argv.includes('--nap-close')
-const nap=process.argv.includes('--nap')||detail,walk=process.argv.includes('--walk')
+const settle=process.argv.includes('--settle')
+const nap=process.argv.includes('--nap')||detail||settle,walk=process.argv.includes('--walk')
 if([grid,wake,nap,walk].filter(Boolean).length>1)throw Error('Choose a single preview')
-const file=walk?'walk.gif':grid?'nine.gif':wake?'wake.gif':detail?'nap-close.gif':nap?'nap.gif':'preview.gif'
-const width=Number(process.env.GIF_WIDTH??(walk?448:grid?648:detail?544:wake?512:nap?440:408))
-const fps=Number(process.env.GIF_FPS??(grid||wake||nap||walk?20:16))
+const file=settle?'settle.gif':walk?'walk.gif':grid?'nine.gif':wake?'wake.gif':detail?'nap-close.gif':nap?'nap.gif':'preview.gif'
+const width=Number(process.env.GIF_WIDTH??(settle?392:walk?448:grid?648:detail?544:wake?512:nap?440:408))
+const fps=Number(process.env.GIF_FPS??(settle?16:grid||wake||nap||walk?20:16))
 if(!Number.isInteger(width)||width<4||width>65535) throw Error('Invalid GIF_WIDTH')
 if(!Number.isInteger(fps)||fps<1||fps>50) throw Error('GIF_FPS must be an integer from 1 to 50')
-const duration=walk?clips.find(c=>c[0]==='walk')[2]:grid?3.2:wake||nap?clips.find(c=>c[0]===(nap?'nap':'sleep'))[2]:8,count=Math.round(duration*fps),budget=8_900_000
+const duration=settle?timing.enter+timing.period+timing.exit:walk?clips.find(c=>c[0]==='walk')[2]:grid?3.2:wake||nap?clips.find(c=>c[0]===(nap?'nap':'sleep'))[2]:8,count=Math.round(duration*fps),budget=8_900_000
 function mosaic(){
  if(width%3)throw Error('Use a multiple of three for the contact sheet')
  const tile=width/3,stage=createRenderer(2*tile,'portrait')
@@ -37,7 +38,7 @@ function mosaic(){
  }}
 }
 const scene=grid?mosaic():createRenderer(width,wake?'face':detail?'dozing':nap||walk?'portrait':'stage')
-const {height}=scene,draw=walk?t=>scene.draw(t,'walk'):wake||nap?t=>scene.draw(t,nap?'nap':'sleep'):scene.draw
+const {height}=scene,draw=settle?t=>scene.render(napPose(t,true)):walk?t=>scene.draw(t,'walk'):wake||nap?t=>scene.draw(t,nap?'nap':'sleep'):scene.draw
 if(!Number.isInteger(height)||height<1||height>65535) throw Error('Invalid renderer height')
 const size=width*height
 

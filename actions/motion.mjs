@@ -6,14 +6,21 @@ const held=(t,a,b,c,d)=>rise(t,a,b)-rise(t,c,d)
 const bump=(t,a,b,c)=>held(t,a,b,b,c)
 const tau=2*Math.PI
 export const nap={enter:1.6,period:4.4,exit:1}
-export const walk={stand:4,hold:4,cycle:5.2}
+export const walk={start:1.71,advanceDuration:1.24,stand:4.5,hold:4,cycle:6.4}
+// Retain the timing of the two planted steps. Give the weight transfer
+// before toe-off and the controlled descent their own longer intervals.
+export function walkTime(t){
+ if(t<walk.start)return t*1.21/walk.start
+ if(t<=walk.stand)return t-walk.start+1.21
+ return 4+1.2*(t-walk.stand)/(walk.cycle-walk.stand)
+}
 export const clips=[
  ['show','连播',8],['hello','挥手招呼',2.45],['wink','俏皮眨眼',1.72],['debug','发现问题',2.54],
  ['think','点脸思考',2.58],['yes','想通了',2.26],['talk','认真讲解',2.72],
  ['laugh','捂嘴偷笑',2.25],['no','摇摇头',2.24],['sleep','困到惊醒',3.24],['nap','安静入睡',nap.period],['walk','起身走两步',walk.cycle]
 ]
 export const rest={x:0,y:0,left:0,right:0,pupil:1,light:0,smile:0,browL:0,browR:0,bend:0,jaw:0,quiet:0,grin:0,
- tilt:0,turn:0,nod:0,lift:0,shoulder:0,laptop:0,point:0,tap:0,wave:0,wrist:0,spark:0,blush:0,cover:0,tail:0,bounce:0,curl:0,dream:0,phase:0,drowsy:0,asleep:0}
+ lap:0,fold:0,tuck:0,loose:0,slide:0,tilt:0,turn:0,nod:0,lift:0,shoulder:0,laptop:0,point:0,tap:0,wave:0,wrist:0,spark:0,blush:0,cover:0,tail:0,bounce:0,curl:0,dream:0,phase:0,drowsy:0,asleep:0}
 // One breath. Shoulders rise before the head and the hair settles last.
 // Everything is periodic, including the phase used for the floating sleep marks.
 function breathe(t){
@@ -27,7 +34,7 @@ function breathe(t){
   browL:4,browR:6,bend:2.1,tilt:9.1-1.1*head,turn:5-2*head,
   nod:27-7*head,lift:14-6.5*chest,shoulder:-5+10*chest,laptop:-16+3*swell(.024),
   tail:2.2*swing+4.2*(hair-head),bounce:5*(head-hair)+2.4*Math.sin(tau*(phase-.14)),
-  point:4-1.5*head,curl:1,dream:1,phase}
+  point:4-1.5*head,curl:1,dream:1,phase,lap:1,fold:1,loose:1}
 }
 // On first selection the hand curls and the head settles onto it. In a
 // playlist, leave the pose gently before the next gesture. Export just breathe().
@@ -47,7 +54,12 @@ export function napPose(t,playlist=false){
  p.y=.74*held(progress,0,.27,.54,.91)
  p.x=-.26*held(progress,0,.25,.5,.95)
  p.curl=arm
- p.dream=weight(.52,1)
+ // Lower the base, close the lid, then release the grip. The opposite
+ // hand remains under her cheek. Play this in reverse on waking.
+ p.lap=weight(.015,.66)
+ p.fold=weight(.18,.79)
+ p.loose=weight(.55,.92)
+ p.dream=weight(.64,1)
  // Relax the brows and lips first, then settle the lashes as the eyes close.
  p.drowsy=weight(.05,.70)
  p.asleep=weight(.584,.813)
@@ -60,12 +72,12 @@ const unitTime=x=>Math.max(0,Math.min(x,1))
 // solved separately in stride.mjs. Distances below are in artwork pixels.
 function walkBeat(t){
  const b=(a,m,z)=>bump(t,a,m,z),h=(a,m,n,z)=>held(t,a,m,n,z)
- const prep=b(.03,.33,.79),drive=b(.28,.65,1.04),reach=b(.58,.93,1.25)
+ const prep=b(.035,.31,.74),drive=b(.28,.61,.98),reach=b(.58,.93,1.21)
  const lead=b(.88,1.23,1.63),pass=b(1.20,1.55,1.91)
  const shift=b(1.52,1.88,2.25),trail=b(1.84,2.18,2.53)
  const land=b(1.62,1.82,2.07)+.92*b(2.27,2.49,2.74)
  const catchStep=b(2.17,2.48,2.88),recover=b(2.49,2.73,3.15)
- const sit=b(4.05,4.59,4.95),sink=b(4.49,4.86,5.13),settle=b(4.85,5.04,5.20)
+ const sit=b(4.03,4.57,4.94),sink=b(4.59,4.9,5.09),settle=b(4.9,5.035,5.19)
  const notice=h(.54,.96,2.09,2.63),greet=h(2.57,2.96,3.48,3.98)
  const release=h(.24,.91,2.34,2.88)
  const waveArc=greet*Math.sin(tau*(t-2.86)/.515)
@@ -89,16 +101,18 @@ function walkBeat(t){
  // Pelvis rolls with the lifted knee. The ribcage inclines in the
  // opposite direction and the load-bearing shoulder compensates.
  p.hip=-3*prep+2*drive-5.8*pass+5.4*trail-1.6*land+3*greet-2.5*sit
- p.roll=-5.4*prep+7.5*drive-4.1*reach+5.7*travel-3.1*twist+2.6*catchStep
+ p.roll=5.6*prep+4*drive-4.1*reach+5.7*travel-3.1*twist+2.6*catchStep
    -6.9*greet-1.95*waveArc+5.8*sit-3.4*sink+1.6*settle
- p.bendX=-19*prep+21*drive+17*notice+15*twist-9*travel+21*catchStep-12*recover
-   -19*greet-9*waveArc+18*sit-17*sink+7*settle
- p.compress=37*prep-13*drive-11*reach+14*land-7*pass-6*trail-12*happy+26*sit+27*sink-8*settle
- p.turn=-12*prep+23*notice+6*travel-19*lookBack-7*greet+9*sit
+ p.bendX=29*prep+17*drive+17*notice+15*twist-9*travel+21*catchStep-12*recover
+   -19*greet-9*waveArc+37*sit-9*sink+6*settle
+ p.compress=49*prep+7*drive-11*reach+14*land-7*pass-6*trail-12*happy+33*sit+35*sink-8*settle
+ p.turn=10*prep+23*notice+6*travel-19*lookBack-7*greet+9*sit
  p.nod=22*prep-16*reach+7*land-8*lookBack+10*happy+19*sit+11*sink-6*settle
  p.tilt=3.1*prep+4*drive-3.7*reach+2.7*travel-2.7*twist+3*catchStep-5.7*greet+1.8*waveArc+3*sit-1.2*sink
  p.lift=3*prep-4*reach+6*land-4*happy+7*sink
  p.shoulder=14*prep-7*drive+8*land+13*greet-5*waveArc+9*sink
+ p.tuck=h(.07,.55,4.37,5.065)
+ p.fold=.65*h(.15,.80,3.98,5.015)+.055*travel
  p.laptop=22*prep-13*reach+14*travel-6*land+13*recover-9*greet+12*sit-9*sink
  // Release the cheek, balance with the free arm, bring it across the
  // body to greet, then rest the finger back against the cheek.
@@ -113,9 +127,10 @@ function walkBeat(t){
 }
 export function walkPose(seconds,stay=false){
  if(seconds<=0||(!stay&&seconds>=walk.cycle))return {...rest}
- const t=stay?Math.min(seconds,walk.stand):seconds
- const p=walkBeat(t),early=walkBeat(Math.max(0,t-.11)),late=walkBeat(Math.max(0,t-.205))
- const damp=rise(t,0,.15)*rise(t,walk.cycle,4.91)*(1-held(t,3.8,4,4.06,4.24))
+ const clock=stay?Math.min(seconds,walk.stand):seconds,t=walkTime(clock)
+ const p=walkBeat(t),early=walkBeat(walkTime(Math.max(0,clock-.11))),late=walkBeat(walkTime(Math.max(0,clock-.205)))
+ p.strideTime=clock
+ const damp=rise(t,0,.15)*rise(t,5.2,4.91)*(1-held(t,3.8,4,4.06,4.24))
  // Angular lag plus changes of direction give the plait, curls,
  // sleeve tips and laptop different stopping times.
  p.tail=damp*(2.9*(p.tilt-early.tilt)+.47*(p.bendX-late.bendX)+1.4*(p.roll-early.roll))
@@ -195,6 +210,13 @@ export function shot(key,t){
   p.nod=25*drop-14*start;p.tilt=6*drop-3*start;p.lift+=13*drop-9*start;p.laptop=-13*drop
   p.y=.76*drop-.42*start;p.x=-.31*start;p.pupil=1-.23*start+.09*beat(2.27,2.61,2.99)
   p.quiet=.68*drop+(1-.68*drop)*hold(1.91,2.1,2.51,2.92)
+  // Sleepy fingers lose contact before the jolt. The hand catches up
+  // a little later than the head, as the laptop comes back up.
+  p.slide=hold(.35,1.85,2.08,2.74)
+  p.curl=.96*hold(.53,1.66,2.16,2.70)
+  p.point=18*p.slide-6*beat(2.22,2.51,2.8)
+  p.lap=.64*hold(.31,1.94,2.12,2.83)
+  p.fold=.35*hold(.69,1.98,2.19,2.76)
   p.jaw=.54*beat(2.1,2.26,2.51)
   p.browL=3*drop-13*start;p.browR=3*drop-13*start;blink(drop+flash(2.65,.27))
  }

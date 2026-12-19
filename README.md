@@ -1,14 +1,16 @@
 # 小泱 · 观星龙
 
-**[Windows 桌宠预览版](pet/)**　[下载 Yang-Windows.zip](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/pet/Yang-Windows.zip) 后完整解压到新文件夹，双击 `Start-Yang.cmd`。首次启动用本机 .NET Framework 4.x 编译并自检。右键选「起身走两步」，按住左键可以拖动。[慢放看起身时的裙摆和两步落脚](pet/walk-detail.gif) · [同速对照旧版和新版](pet/walk-pair.gif)
+**[Windows 桌宠预览版](pet/)**　[下载 Yang-Windows.zip](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/pet/Yang-Windows.zip) 后完整解压到新文件夹，双击 `Start-Yang.cmd`。首次启动用本机 .NET Framework 4.x 编译并自检。右键选「起身走两步」，按住左键可以拖动。[慢放看起身时的裙摆和两步落脚](pet/walk-detail.gif) · [看她把电脑放到腿上再入睡](actions/settle.gif)
 
 ![小泱的桌宠步行动作](pet/walk.gif)
 
-**网页动作集**　[小泱的十一个动作](actions/) 支持慢放和导出透明动图。按 W 让她起身走两步，按 0 让她托着脸睡觉。[熟睡循环](actions/nap.gif) · [前九个动作](actions/nine.gif) · [8 秒近景](actions/preview.gif) · [下载互动网页](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/actions/index.html)
+**网页动作集**　网页与桌宠共用手绘版造型和动作。[小泱的十一个动作](actions/) 支持慢放和导出透明动图。按 W 让她起身走两步，按 0 让她托着脸睡觉。[熟睡循环](actions/nap.gif) · [前九个动作](actions/nine.gif) · [8 秒近景](actions/preview.gif) · [下载互动网页](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/actions/index.html)
 
 **眼部实验**　[小泱的眼睛](eye/) 基于桌面图标原画，支持单眼放大、视线跟随、慢放和原图对照。[下载互动网页](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/eye/index.html) · [17 层 PSD](eye/Yang-Eyes.psd)
 
-**另一个造型**　[桌面版小泱](desktop/) 抱着笔记本电脑，绿眸、银发侧辫，轻点她就会眨眼。[互动网页](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/desktop/index.html) · [76 层 PSD](desktop/Yang-Desktop.psd)
+**早期矢量稿**　[桌面版小泱](desktop/) 保留独立的造型和 76 个图层。肩膀随呼吸起伏，低头看屏幕时会把电脑收近。[互动网页](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/desktop/index.html) · [76 层 PSD](desktop/Yang-Desktop.psd)
+
+## 早期实验 · 观星龙
 
 一只捧着星图册的银发小龙。她会抬眼看向指针，低头读书时，眼睛会沿着书页来回移动。
 

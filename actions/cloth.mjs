@@ -16,7 +16,7 @@ function simulate(){
  for(let k=0;k<=Math.ceil(rate*walk.cycle);k++){
   const t=k*step,w=stance(t,true)
   const p=walkPose(t)
-  const pos=w.x+267*ramp(t,1.21,2.45)+.29*(p.bendX||0)+1.55*(p.roll||0)
+  const pos=w.x+267*ramp(t,walk.start,walk.start+walk.advanceDuration)+.29*(p.bendX||0)+1.55*(p.roll||0)
   const v=(pos-lastX)/step,vy=(w.y-lastY)/step
   const sideAcceleration=(v-lastV)/step,upAcceleration=(lastYV-vy)/step
   lastX=pos;lastV=v;lastY=w.y;lastYV=vy

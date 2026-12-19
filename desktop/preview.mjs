@@ -2,7 +2,7 @@
 import {writeFileSync} from 'node:fs'
 import {Resvg} from '@resvg/resvg-js'
 import gif from 'gifenc'
-import {pose,svg} from './rig.mjs'
+import {pose,svg,follow} from './rig.mjs'
 
 const width=400, height=450, fps=20, duration=4.5
 const frameCount=Math.round(fps*duration)
@@ -68,8 +68,17 @@ function background(t){
     }).join('')+'</g>'
 }
 
+// Warm up a periodic loop before capturing it. Preserve the keyed
+// eyelid timing and let the shoulders, wrists and plait follow the head.
+const sequence=[]
+const state=framePose(0)
+for(let i=0;i<2*frameCount;i++){
+  const target=framePose((i%frameCount)/fps)
+  follow(state,target,1/fps)
+  if(i>=frameCount)sequence.push({...state,opennessL:target.opennessL,opennessR:target.opennessR})
+}
 function raster(t){
-  const source=svg(framePose(t)).replace(/<svg\b[^>]*>/,tag=>tag+background(t))
+  const source=svg(sequence[Math.round(t*fps)%frameCount]).replace(/<svg\b[^>]*>/,tag=>tag+background(t))
   const pixels=new Resvg(source,{
     font:{loadSystemFonts:false},fitTo:{mode:'width',value:2*width}
   }).render().pixels
