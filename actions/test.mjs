@@ -134,8 +134,24 @@ for(let i=0;i<=Math.round(walk.cycle*120);i++){
 for(const t of [1.52,2.18]){
  const c=clothAt(t)
  assert.ok(hemAt(c,650)<hemAt(c,335)-30,'skirt should lift locally over the knee')
- assert.ok(Math.abs(hemAt(clothAt(t+.34),650)-settledCloth.drop)<2,'hem did not settle')
+ // The knee is down by heel strike. Allow a short secondary bounce as
+ // the weight transfers, then check that the panel is back at rest.
+ assert.ok(Math.abs(hemAt(clothAt(t+.25),650)-settledCloth.drop)<2,'lift persisted after landing')
+ assert.ok(Math.abs(hemAt(clothAt(t+.34),650)-settledCloth.drop)<5,'excessive rebound')
 }
+assert.ok(Math.abs(hemAt(clothAt(2.85),650)-settledCloth.drop)<2)
+for(const [a,b] of [[.33,.65],[1.54,2.16],[3,3.24],[4.59,4.86]]){
+ const first=walkPose(a),last=walkPose(b)
+ assert.ok(Math.abs(first.roll-last.roll)>2,'rib cage held still '+a)
+ assert.ok(Math.abs(first.lagX)+Math.abs(last.lagX)>2,'missing follow through '+a)
+}
+for(const t of [1.52,2.18]){
+ const p=walkPose(t)
+ assert.ok(p.roll*p.hip<0,'shoulders and hips must counter-rotate')
+ assert.ok(p.armArc>110&&p.wave===0,'hand stuck to cheek')
+}
+assert.ok(walkPose(3.28).wave>.97&&walkPose(3.28).left>.85)
+assert.equal(walkPose(4).armArc,0)
 // The nearer leg passes in front on the first step, then the farther
 // one passes behind. Test contact in screen space, including window travel.
 for(const desk of [true,false]){

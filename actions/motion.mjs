@@ -56,41 +56,82 @@ export function napPose(t,playlist=false){
  return p
 }
 const unitTime=x=>Math.max(0,Math.min(x,1))
-// A standing idle is available in the interactive player. For transparent
-// loops the camera follows the two steps, then she lowers herself to rest.
+// Elbows, chest and face use different beats. The feet and waist are
+// solved separately in stride.mjs. Distances below are in artwork pixels.
+function walkBeat(t){
+ const b=(a,m,z)=>bump(t,a,m,z),h=(a,m,n,z)=>held(t,a,m,n,z)
+ const prep=b(.03,.33,.79),drive=b(.28,.65,1.04),reach=b(.58,.93,1.25)
+ const lead=b(.88,1.23,1.63),pass=b(1.20,1.55,1.91)
+ const shift=b(1.52,1.88,2.25),trail=b(1.84,2.18,2.53)
+ const land=b(1.62,1.82,2.07)+.92*b(2.27,2.49,2.74)
+ const catchStep=b(2.17,2.48,2.88),recover=b(2.49,2.73,3.15)
+ const sit=b(4.05,4.59,4.95),sink=b(4.49,4.86,5.13),settle=b(4.85,5.04,5.20)
+ const notice=h(.54,.96,2.09,2.63),greet=h(2.57,2.96,3.48,3.98)
+ const release=h(.24,.91,2.34,2.88)
+ const waveArc=greet*Math.sin(tau*(t-2.86)/.515)
+ const happy=b(2.66,3.06,3.47)+.56*b(3.21,3.49,3.91)
+ const travel=pass-trail
+ const twist=lead-shift+.53*catchStep
+ const lookBack=b(2.36,2.71,3.25)
+ const p={...rest,strideTime:t}
+ // She checks her footing, looks ahead, then notices the viewer before waving.
+ p.x=-.59*b(.015,.23,.55)+.84*h(.43,.8,2.03,2.37)-.32*lookBack-.46*sink
+ p.y=.84*prep+.4*notice-.22*happy+.8*sit+.36*sink
+ p.left=p.right=Math.max(b(.19,.32,.49),b(1.66,1.765,1.92),b(2.36,2.47,2.63),b(4.41,4.72,5.02))
+ p.left=Math.max(p.left,.93*b(3.14,3.285,3.5))
+ p.right=Math.max(p.right,.15*happy)
+ p.browL=-9*notice+6*prep-11*happy+4*sink;p.browR=-6*notice-10*reach-5*lookBack
+ p.quiet=.78*prep+.34*notice+.75*sit
+ p.grin=.48*reach+.18*notice+.96*happy
+ p.jaw=.48*b(.58,.88,1.15)+.79*h(2.74,2.96,3.13,3.35)+.55*b(3.3,3.47,3.71)
+ p.blush=.66*greet+.13*reach;p.spark=b(2.82,3.13,3.68)
+ p.pupil=1+.09*reach+.12*lookBack
+ // Pelvis rolls with the lifted knee. The ribcage inclines in the
+ // opposite direction and the load-bearing shoulder compensates.
+ p.hip=-3*prep+2*drive-5.8*pass+5.4*trail-1.6*land+3*greet-2.5*sit
+ p.roll=-5.4*prep+7.5*drive-4.1*reach+5.7*travel-3.1*twist+2.6*catchStep
+   -6.9*greet-1.95*waveArc+5.8*sit-3.4*sink+1.6*settle
+ p.bendX=-19*prep+21*drive+17*notice+15*twist-9*travel+21*catchStep-12*recover
+   -19*greet-9*waveArc+18*sit-17*sink+7*settle
+ p.compress=37*prep-13*drive-11*reach+14*land-7*pass-6*trail-12*happy+26*sit+27*sink-8*settle
+ p.turn=-12*prep+23*notice+6*travel-19*lookBack-7*greet+9*sit
+ p.nod=22*prep-16*reach+7*land-8*lookBack+10*happy+19*sit+11*sink-6*settle
+ p.tilt=3.1*prep+4*drive-3.7*reach+2.7*travel-2.7*twist+3*catchStep-5.7*greet+1.8*waveArc+3*sit-1.2*sink
+ p.lift=3*prep-4*reach+6*land-4*happy+7*sink
+ p.shoulder=14*prep-7*drive+8*land+13*greet-5*waveArc+9*sink
+ p.laptop=22*prep-13*reach+14*travel-6*land+13*recover-9*greet+12*sit-9*sink
+ // Release the cheek, balance with the free arm, bring it across the
+ // body to greet, then rest the finger back against the cheek.
+ p.release=release
+ p.armArc=release*(157+24*b(.74,1.07,1.55)-32*b(1.12,1.61,1.99)+32*b(1.74,2.14,2.54)-12*catchStep)
+ p.swingX=release*(53+43*travel-12*shift)+14*waveArc+7*happy
+ p.swingY=release*(-29-17*travel-9*land)-16*happy-7*waveArc
+ p.point=4*travel;p.curl=h(.08,.31,2.66,2.92)+h(4.1,4.4,4.69,5.07)
+ p.wave=greet
+ p.wrist=greet*5+19*waveArc
+ return p
+}
 export function walkPose(seconds,stay=false){
  if(seconds<=0||(!stay&&seconds>=walk.cycle))return {...rest}
  const t=stay?Math.min(seconds,walk.stand):seconds
- const p={...rest,strideTime:t}
- const beat=(a,b,c)=>bump(t,a,b,c),hold=(a,b,c,d)=>held(t,a,b,c,d)
- const spring=beat(.04,.34,.81),up=beat(.45,.87,1.22)
- const push=beat(1.02,1.45,1.92),catchUp=beat(1.76,2.14,2.63)
- const contact=beat(1.60,1.82,2.04)+.86*beat(2.30,2.49,2.74)
- const sit=beat(4.09,4.73,5.16),greet=hold(2.57,2.99,3.54,3.98)
- const step=push-catchUp
- const look=hold(.82,1.24,2.12,2.6)
- p.x=.67*look-.26*spring
- p.y=.83*spring+.36*look+.66*sit
- p.left=p.right=Math.max(beat(.20,.35,.55),beat(1.69,1.825,1.99),beat(4.19,4.52,4.96))
- p.browL=-7*look+3*spring-8*greet;p.browR=-9*look-6*up
- p.quiet=.62*spring+.34*look+.72*sit
- p.nod=24*spring-10*up+8*contact-6*greet+18*sit
- p.tilt=3.5*spring+4.4*step-3.1*up-4*greet+3*sit
- p.turn=10*look-8*step
- p.lift=9*spring+3*contact+9*sit
- p.shoulder=9*spring-5*up+6*contact+13*greet
- p.laptop=18*spring-10*up+14*step-8*contact-4*greet+13*sit
- p.point=6*step;p.curl=hold(.19,.62,2.18,2.58)+hold(4.1,4.38,4.63,5.04)
- p.wave=greet;p.wrist=greet*(4+11*Math.sin(tau*(t-2.95)/.54))
- p.grin=greet;p.jaw=.66*hold(2.79,3.03,3.42,3.73);p.blush=.55*greet
- p.spark=beat(2.81,3.2,3.7)
- p.tail=7*beat(.54,.91,1.2)+10*beat(1.21,1.61,1.97)-9*beat(1.91,2.31,2.77)-4*greet+7*sit
- p.bounce=11*beat(.34,.72,1.05)-6*beat(.9,1.1,1.34)+6*step-6*contact-10*beat(4.17,4.67,4.87)+5*beat(4.78,4.98,5.2)
+ const p=walkBeat(t),early=walkBeat(Math.max(0,t-.11)),late=walkBeat(Math.max(0,t-.205))
+ const damp=rise(t,0,.15)*rise(t,walk.cycle,4.91)*(1-held(t,3.8,4,4.06,4.24))
+ // Angular lag plus changes of direction give the plait, curls,
+ // sleeve tips and laptop different stopping times.
+ p.tail=damp*(2.9*(p.tilt-early.tilt)+.47*(p.bendX-late.bendX)+1.4*(p.roll-early.roll))
+ p.bounce=damp*(.76*(late.compress-p.compress)+.55*(early.nod-p.nod)+14*bump(t,.34,.68,1.04)-16*bump(t,4.18,4.58,4.87))
+ p.lagX=damp*(.56*(late.bendX-p.bendX)+2.4*(early.roll-p.roll))
+ p.lagY=damp*(.73*(early.compress-p.compress)-.44*early.laptop)
+ p.fan=damp*(.68*(early.armArc-p.armArc)+.65*(early.wrist-p.wrist))
  if(stay&&seconds>walk.stand){
-  const u=(seconds-walk.stand)%walk.hold,b=.5-.5*Math.cos(tau*u/walk.hold)
+  const u=(seconds-walk.stand)%walk.hold,phase=tau*u/walk.hold
+  const b=.5-.5*Math.cos(phase),turn=Math.sin(phase)*b
   p.left=p.right=bump(u,1.82,1.94,2.1)
-  p.lift=-6*b;p.shoulder=3*b;p.tail=1.5*Math.sin(tau*u/walk.hold)
-  p.tilt=1.6*b;p.laptop=3*b
+  p.x=.52*bump(u,.65,.95,1.92)-.32*bump(u,2.1,2.56,3.12)
+  p.lift=-6*b;p.shoulder=6*b;p.tail=6*turn;p.bounce=3*turn
+  p.tilt=2*b+1.4*turn;p.laptop=5*b+8*turn;p.turn=9*turn
+  p.bendX=13*turn-8*b;p.roll=-2.6*b;p.compress=-10*b
+  p.hip=1.6*b;p.lagX=8*turn;p.lagY=3*turn
  }
  return p
 }
@@ -171,5 +212,13 @@ export function motion(key,t){
  const duration=clips.find(c=>c[0]===key)[2],m=rise(t,0,.15)*rise(t,duration,duration-.21)
  p.tail=m*(2.5*(lag.tilt-p.tilt)+.55*(late.turn-p.turn)+1.9*Math.sin(t*5))
  p.bounce=m*(.72*(late.nod-p.nod)+.3*(late.lift-p.lift)+2*Math.sin(6*t))
+ // Sitting keeps the hem on the floor. Carry each expression through
+ // the chest, with less amplitude than in the standing motion.
+ p.roll=m*(.51*p.tilt-2.4*p.wave-.11*p.wrist+.06*p.turn)
+ p.bendX=m*(.72*p.turn-9*p.wave-6*p.cover+1.5*p.tilt)
+ p.compress=m*(.42*p.nod-.41*p.shoulder+.48*p.lift+1.8*Math.sin(t*5))
+ p.lagX=m*(2.8*(lag.tilt-p.tilt)+.52*(late.turn-p.turn))
+ p.lagY=m*(.56*(lag.nod-p.nod)+.37*(lag.laptop-p.laptop))
+ p.swingX=m*(.52*p.wrist+5*p.wave);p.swingY=m*(-.33*p.wrist-5*p.wave)
  return p
 }

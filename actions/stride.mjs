@@ -34,9 +34,14 @@ export function stance(t,onDesk=false,close=false){
  const swingA=hump(t,1.21,1.48,1.77),swingB=hump(t,1.89,2.16,2.45)
  const landA=hump(t,1.65,1.82,2.06),landB=hump(t,2.27,2.48,2.76)
  const yaw=ramp(t,.93,1.36)-ramp(t,2.36,2.8)
- const balance=32*hump(t,.89,1.25,1.61)-29*hump(t,1.59,2.07,2.39)+9*hump(t,2.25,2.46,2.8)
+ // Load the supporting leg just before toe-off. A short recoil runs
+ // through the hips as she catches the weight of the book and waves.
+ const wave=hump(t,2.53,3.04,3.67)+.45*hump(t,3.32,3.57,3.99)
+ const balance=16*bend-22*push+46*hump(t,.89,1.24,1.6)-32*hump(t,1.61,2.06,2.41)
+   +17*hump(t,2.23,2.53,2.87)+18*wave-13*hump(t,4.14,4.56,4.91)
  const bodyX=center+distance*advance+s*balance
- const high=314*rise-18*bend+13*push+12*(swingA+swingB)-24*landA-19*landB
+ const high=314*rise-18*bend+18*push+19*(swingA+swingB)-29*landA-24*landB
+   +14*hump(t,2.55,2.89,3.22)-8*hump(t,3.02,3.27,3.49)+8*hump(t,3.26,3.5,3.96)
  const bodyY=ground-s*(1248+high)
  // The close camera follows the face. The full view stays fixed during contact.
  const zoom=close?1/s:1
@@ -73,7 +78,6 @@ export function stance(t,onDesk=false,close=false){
  // The screen-left foot crosses in front of the planted right foot.
  const feet=[foot(false,1.89,2.45),foot(true,1.21,1.77)]
  return {x:projectX(bodyX),y:projectY(bodyY),scale:s*zoom,feet,rise,
-  lean:.022*balance+1.5*(swingA-swingB)-1.0*landA,
   shade:ramp(rise,0,.25),ground:projectY(ground)}
 }
 // Lock the shoe below the cuff. The shin pivots around the ankle and

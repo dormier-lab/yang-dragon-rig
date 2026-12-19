@@ -162,49 +162,81 @@ function faceRig(art){
  }
 }
 
-// Inverse skinning on a regular control lattice. The head rotates about the neck,
-// with a shorter lever for the hair behind the ears. Arm and wrist are separate.
-function bind(tx,ty,p,w,cloth){
- if(w){
-  if(ty>956&&cloth.drape>0)[tx,ty]=coatUV(tx,ty,cloth)
-  tx-=w.lean*fade(1060,380,ty)*5
+// Rotations in artwork space. Pelvis, rib cage and skull have their
+// own pivots. A single articulated pose drives the hand, the costume,
+// and the separately painted laptop, in every camera.
+function skeleton(p){
+ const roll=(p.roll||0)*radians,hip=(p.hip||0)*radians
+ const dx=p.bendX||0,dy=p.compress||0
+ const c=Math.cos(roll),s=Math.sin(roll)
+ const nx=dx+343*s+44*(c-1),ny=dy+44*s+343*(1-c)
+ const armX=.78*dx+172*s,armY=.8*dy+170*s
+ const book=(p.laptop*.13+.32*(p.roll||0)+.03*(p.lagY||0))*radians
+ return {roll,hip,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
+  bx:231+.83*dx+168*s+.62*(p.lagX||0)+.24*p.laptop,
+  by:898+.78*dy-162*s-p.laptop+.57*(p.lagY||0)-.5*p.shoulder,
+  bc:Math.cos(book),bs:Math.sin(book)}
+}
+// Inverse skinning on a regular control lattice. The spine blends into
+// a rotating neck, then into a separate mass for the hair behind the ears.
+function bind(tx,ty,p,w,cloth,b){
+ const hip=fade(864,1044,ty)
+ if(hip&&b.hip){
+  const u=tx-574,v=ty-1027
+  tx+=hip*((b.hc-1)*u+b.hs*v);ty+=hip*((b.hc-1)*v-b.hs*u)
  }
- const neck=fade(824,532,ty),root=fade(1237,944,ty)
+ if(w&&ty>956&&cloth.drape>0)[tx,ty]=coatUV(tx,ty,cloth)
  const back=fade(252,454,Math.abs(tx-603))*fade(295,651,ty)
- const book=fade(509,335,tx)*fade(565,668,ty)*fade(1080,941,ty)
  const braid=fade(795,882,tx)*fade(1091,956,tx)*fade(385,578,ty)*fade(968,852,ty)
  const hair=fade(293,502,Math.abs(tx-610))*fade(372,685,ty)
+ const root=fade(1237,944,ty),neck=fade(815,564,ty)
+ const skull=neck*(1-.59*back)
  const chest=fade(559,739,ty)*fade(1103,871,ty)
  const lock=fade(181,74,ty)*fade(425,517,tx)*fade(710,619,tx)
- const head=neck*(1-.56*back)*(1-book)
- const tilt=-p.tilt*radians*head
+ const spine=fade(1035,726,ty)*(1-.42*back)
+ const turn=b.roll*spine
+ const side=tx-574-b.dx*spine,high=ty-1027-b.dy*spine
+ const ca=Math.cos(turn),sa=Math.sin(turn)
+ const bodyX=574+ca*side+sa*high,bodyY=1027+ca*high-sa*side
+ const tilt=-(p.tilt+.26*(p.roll||0))*radians
  const c=Math.cos(tilt),s=Math.sin(tilt)
- const face=fade(285,172,Math.abs(tx-606))*fade(668,548,ty)*fade(245,400,ty)
- const bend=face*(1-(tx-615)**2/136900)
- const dx=p.turn*(head*.57+.45*bend)-p.tail*(hair*.85+braid*1.35+lock)
- const dy=p.lift*root+p.nod*(.57*head+.43*bend)+p.bounce*(.83*lock+.55*braid)-p.shoulder*chest*(.52+.22*back)
- const vx=tx-621-dx,vy=ty-670-dy
- let x=621+c*vx-s*vy,y=670+s*vx+c*vy
- const a=p.laptop*.00135*book
- x+=(ty-822)*a
- y+=p.laptop*book-(tx-248)*a
+ const face=fade(285,172,Math.abs(tx-606-b.nx))*fade(668,548,ty-b.ny)*fade(245,400,ty-b.ny)
+ const bend=face*(1-(tx-b.nx-615)**2/136900)
+ const vx=tx-621-b.nx-p.turn*(.57+.45*bend),vy=ty-670-b.ny-p.nod*(.57+.43*bend)
+ const headX=621+c*vx-s*vy,headY=670+s*vx+c*vy
+ const curl=fade(945,795,ty)*hair
+ const swing=p.tail*(curl*.87+braid*1.25+lock)+(p.lagX||0)*(-.63*curl+.18*braid)
+ const x=blend(bodyX,headX,skull)+swing
+ const y=blend(bodyY,headY,skull)-p.lift*root+p.shoulder*chest*(.52+.22*back)
+   -p.bounce*(.87*lock+.66*braid+.72*curl)
  return [x,y]
 }
-function arm(p){
- const a=(p.wave*39+p.cover*(-7)+p.tap*1.5)*radians,c=Math.cos(a),s=Math.sin(a)
- const tilt=p.tilt*radians
- // Keep the pointing fingertip close to the moving cheek.
- const hold=(1-p.wave)*(1-p.cover)
+function arm(p,b){
+ const arc=p.armArc||0
+ const a=(p.wave*39+p.cover*(-7)+p.tap*1.5+arc)*radians,c=Math.cos(a),s=Math.sin(a)
+ const tilt=(p.tilt+.26*(p.roll||0))*radians
+ const hold=(1-p.wave)*(1-p.cover)*(1-(p.release||0))
  const dx=49*p.wave-87*p.cover+hold*(p.turn*.78+76*tilt+p.tap*8)
  const dy=-93*p.wave-3*p.cover+hold*(p.nod*.74+114*tilt+p.tap*8)+p.lift-p.shoulder*.44
- const ex=788+dx-24*p.curl,ey=946+dy-77*p.curl
+ const ex=788+dx-24*p.curl+blend(b.armX,b.nx,hold)+(p.swingX||0)
+ const ey=946+dy-77*p.curl*hold+blend(b.armY,b.ny,hold)+(p.swingY||0)
  const wx=ex-20*c+170*s,wy=ey-20*s-170*c
  const wave=p.wave>=.5
  const unfurl=fade(.49,.89,p.wave)
- const turn=wave?blend(-2,22+p.wrist,unfurl):p.point+p.tap*4+p.tilt*.24-p.cover*1.5+6*p.wave
+ const turn=wave?blend(-2,22+p.wrist,unfurl):p.point+p.tap*4+p.tilt*.24-p.cover*1.5+6*p.wave+arc
  const angle=turn*radians
  const narrow=wave?.69+.31*unfurl:1-.09*fade(.29,.49,p.wave)
- return {ex,ey,c,s,wx,wy,wave,unfurl,wc:Math.cos(angle),ws:Math.sin(angle),narrow}
+ // Use the nearest painted pose and rotate only through the residual
+ // angle at the elbow. The long cuff swings more slowly than the hand.
+ const ax=721+.82*b.dx+218*Math.sin(b.roll),ay=797+.83*b.dy+156*Math.sin(b.roll)-.42*p.shoulder
+ const reach=Math.max(55,Math.hypot(ex-ax,ey-ay)),ux=(ex-ax)/reach,uy=(ey-ay)/reach
+ const join=fade(.06,.32,(p.release||0)+p.wave)
+ const sweep=arc+p.wave*39
+ const cel=sweep<53?-1:sweep<99?0:sweep<126?1:sweep<151?2:3
+ const hinge=(sweep-[84,114,141,170][Math.max(0,cel)])*radians
+ const size=[1.02,1.015,.864,.752][Math.max(0,cel)]
+ return {ex,ey,c,s,wx,wy,wave,unfurl,ax,ay,reach,ux,uy,join,wc:Math.cos(angle),ws:Math.sin(angle),narrow,
+  cel,size,gc:Math.cos(hinge)/size,gs:Math.sin(hinge)/size}
 }
 function over(dest,layer,gain=1){
  const strength=unit(layer[3]*gain/249)
@@ -215,7 +247,27 @@ function over(dest,layer,gain=1){
 // The palm turns at the cuff. The front rim of the sleeve always occludes
 // the wrist, while the forearm rotates independently around the elbow.
 function gesture(x,y,a,art,p,dest,temp){
- if(x<451||y<353||y>1180)return
+ if(x<350||y<245||y>1380)return
+ if(a.join&&x>480&&x<1095&&y>580&&y<1110){
+  const u=(x-a.ax)*a.uy-(y-a.ay)*a.ux
+  const v=((x-a.ax)*a.ux+(y-a.ay)*a.uy)/a.reach
+  sample(art.upper,108+u*1.52,57+267*v,temp)
+  over(dest,temp,a.join)
+ }
+ if(a.cel>=0){
+  const rx=x-a.ex,ry=y-a.ey
+  if(rx<-225||rx>432||ry< -270||ry>477)return
+  let u=a.gc*rx+a.gs*ry,v=-a.gs*rx+a.gc*ry
+  // Only the hanging folds trail the elbow. Keep the fist rigid.
+  const hang=fade(47,232,ry)*(a.cel===3?.09:fade(168,25,u))
+  u=blend(u,rx/a.size+.5*p.fan+.18*p.tail,hang)
+  v=blend(v,ry/a.size*(a.cel<2?1.39:1.04)+.45*p.bounce-.23*p.fan,hang)
+  const sx=[93,470,860,1303][a.cel]+u,sy=(a.cel?92:143)+v
+  if(sx<384*a.cel+1||sx>=384*(a.cel+1)-1)return
+  sample(art.swing,sx,sy,temp)
+  over(dest,temp)
+  return
+ }
  const rx=x-a.wx,ry=y-a.wy
  const u=a.wc*rx+a.ws*ry,v=-a.ws*rx+a.wc*ry
  if(v<34&&v>-245&&Math.abs(u)<143){
@@ -245,6 +297,23 @@ function gesture(x,y,a,art,p,dest,temp){
  const swing=fade(117,371,k)
  sample(art.sleeve,h+swing*(p.wrist*.44-p.bounce*.4),k,temp)
  over(dest,temp)
+}
+// The computer and the fingers gripping it move as one rigid object.
+// Flex just the fabric at the elbow and below the cuff.
+function carry(x,y,sx,sy,b,p,art,dest,tmp){
+ if(x>620||y<428||y>1300||x< -125)return
+ const dx=x-b.bx,dy=y-b.by
+ let u=231+b.bc*dx+b.bs*dy,v=898+b.bc*dy-b.bs*dx
+ if(v>910){
+  const w=fade(920,1135,v)
+  u+=w*(.47*(p.lagX||0)-.7*p.tail+.31*(p.bendX||0))
+  v+=w*(.42*(p.lagY||0)-.4*p.bounce)
+  // Pin the back edge under the embroidered cape without moving the hinge.
+  const tuck=fade(299,406,u)*fade(910,987,v)*fade(1095,1020,v)
+  u=blend(u,sx,tuck);v=blend(v,sy,tuck)
+ }
+ sample(art.carried,u,v-570,tmp)
+ over(dest,tmp)
 }
 function twinkle(x,y,cx,cy,r,gain,col){
  if(gain<=0||Math.abs(x-cx)>r||Math.abs(y-cy)>r)return
@@ -292,13 +361,13 @@ export function makePlayer(art,width,view=cameras.stage){
  const X=new Float64Array(nx*ny),Y=new Float64Array(nx*ny)
  const originX=view[0]+pitch*.5-.5,originY=view[1]+pitch*.5-.5
  function render(p,transparent=false){
-  const sheet=update(p),a=arm(p),marks=sleepMarks(p)
+  const sheet=update(p),b=skeleton(p),a=arm(p,b),marks=sleepMarks(p)
   const w=p.strideTime?stance(p.strideTime,p.onDesk,view[2]<1000):null
   const cloth=w?clothAt(p.strideTime,p):null
   const x0=w?627+(originX-w.x)/w.scale:originX,y0=w?(originY-w.y)/w.scale:originY
   const spacing=w?pitch/w.scale:pitch
   for(let j=0,k=0;j<ny;j++)for(let i=0;i<nx;i++,k++){
-   const xy=bind(x0+i*step*spacing,y0+j*step*spacing,p,w,cloth)
+   const xy=bind(x0+i*step*spacing,y0+j*step*spacing,p,w,cloth,b)
    X[k]=xy[0];Y[k]=xy[1]
   }
   for(let j=0,id=0;j<height;j++){
@@ -307,8 +376,12 @@ export function makePlayer(art,width,view=cameras.stage){
     const tx=x0+i*spacing,k=row+(i/step|0),u=(i%step)/step
     const sx=blend(blend(X[k],X[k+1],u),blend(X[k+nx],X[k+nx+1],u),v)
     const sy=blend(blend(Y[k],Y[k+1],u),blend(Y[k+nx],Y[k+nx+1],u),v)
-    sample(sheet,sx,sy,col)
-    if(w)drawSkirt(cloth,tx,ty,sx,sy,art,sample,col,temp)
+    if(sx>=0&&sx<539&&sy>=620&&sy<1239)sample(art.beneath,sx,sy-570,col)
+    else sample(sheet,sx,sy,col)
+    if(w){
+     const u=tx-574,v=ty-1027
+     drawSkirt(cloth,574+b.hc*u+b.hs*v,1027+b.hc*v-b.hs*u,sx,sy,art,sample,col,temp)
+    }
     let alpha=fade(1,248,col[3])
     if(w){
      col[3]=alpha
@@ -322,6 +395,7 @@ export function makePlayer(art,width,view=cameras.stage){
      col[2]=blend(238-shade*6,col[2],alpha)
     }
     col[3]=alpha
+    carry(tx,ty,sx,sy,b,p,art,col,temp)
     gesture(tx,ty,a,art,p,col,temp)
     if(p.spark>.001){
      twinkle(sx,sy,890,216,47,p.spark,col)

@@ -2,7 +2,7 @@
 // the seated thighs rotate down. A knee in front pushes up one region,
 // while tension between adjacent panels carries part of the lift sideways.
 import {stance} from './stride.mjs'
-import {walk} from './motion.mjs'
+import {walk,walkPose} from './motion.mjs'
 const unit=x=>Math.max(0,Math.min(1,x))
 const ramp=(t,a,b)=>{const u=unit((t-a)/(b-a));return u*u*(3-2*u)}
 const mix=(a,b,t)=>a+(b-a)*t
@@ -12,12 +12,14 @@ const bell=(x,width)=>Math.exp(-.5*x*x/(width*width))
 const frames=[]
 function simulate(){
  const height=state(),speed=state(),acc=state()
- let drift=0,vx=0,fall=0,vh=0,lastX=627,lastV=0
+ let drift=0,vx=0,fall=0,vh=0,lastX=627,lastV=0,lastY=0,lastYV=0,flare=0,spreadV=0
  for(let k=0;k<=Math.ceil(rate*walk.cycle);k++){
   const t=k*step,w=stance(t,true)
-  const pos=w.x+267*ramp(t,1.21,2.45),v=(pos-lastX)/step
-  const sideAcceleration=(v-lastV)/step
-  lastX=pos;lastV=v
+  const p=walkPose(t)
+  const pos=w.x+267*ramp(t,1.21,2.45)+.29*(p.bendX||0)+1.55*(p.roll||0)
+  const v=(pos-lastX)/step,vy=(w.y-lastY)/step
+  const sideAcceleration=(v-lastV)/step,upAcceleration=(lastYV-vy)/step
+  lastX=pos;lastV=v;lastY=w.y;lastYV=vy
   const clearance=Math.max(0,w.ground-w.y-1248)
   // 365 units of cloth, foreshortened over the lap. Drop measured
   // relative to the seated edge, with the bottom constrained by the floor.
@@ -26,8 +28,13 @@ function simulate(){
   fall+=step*vh
   if(fall<0){fall=0;vh=Math.max(0,vh)}
   if(fall>clearance){fall=clearance;vh=Math.min(0,vh)}
-  vx+=step*(-sideAcceleration-4*v-11*11*drift-2*.48*11*vx)
+  vx+=step*(-.94*sideAcceleration-3.1*v-10*10*drift-2*.45*10*vx)
   drift+=step*vx
+  // The outer folds flare on deceleration. A separate, slower mode
+  // lets their width recover after the first vertical bounce.
+  const energy=Math.min(1,Math.abs(v)/620+.7*Math.abs(vy)/720)
+  spreadV+=step*(14*14*(energy-flare)-2*.47*14*spreadV)
+  flare+=step*spreadV
   for(let i=0;i<=panels;i++){
    const x=centre+span*(i/panels-.5)
    let lift=0
@@ -39,14 +46,19 @@ function simulate(){
     lift+=pressure*bell(x-knee,front?107:99)
    }
    const pull=height[Math.max(0,i-1)]+height[Math.min(panels,i+1)]-2*height[i]
-   acc[i]=26*26*(hang-lift-height[i])-2*.58*26*speed[i]+32*32*pull
+   const offset=(x-centre)/400,outer=offset*offset
+   const response=26-8*outer
+   const roll=offset*18*Math.tanh(vx/330)
+   const billow=(roll-outer*27*flare)*w.rise
+   const inertia=2300*Math.tanh(upAcceleration/5000)*w.rise*(.75+outer)
+   acc[i]=response**2*(hang-lift+billow-height[i])+inertia-1.04*response*speed[i]+32*32*pull
   }
   for(let i=0;i<=panels;i++){
    speed[i]+=step*acc[i];height[i]+=step*speed[i]
    if(height[i]<0){height[i]=0;speed[i]=Math.max(0,speed[i])}
    if(height[i]>clearance){height[i]=clearance;speed[i]=Math.min(0,speed[i])}
   }
-  frames.push({height:height.slice(),fall,drift})
+  frames.push({height:height.slice(),fall,drift:49*Math.tanh(drift/42),flare})
  }
 }
 export function clothAt(t,p={}){
@@ -57,7 +69,10 @@ export function clothAt(t,p={}){
  const sway=mix(a.drift,b.drift,f)*drape+((p.shoulder||0)*.54-(p.tilt||0)*.9)*drape
  const hem=state()
  for(let n=0;n<=panels;n++)hem[n]=mix(a.height[n],b.height[n],f)
- return {drop,drape,sway,hem}
+ const flare=mix(a.flare,b.flare,f)*drape
+ const hairX=.56*(p.lagX||0)-.36*(p.tail||0)+.33*sway
+ const hairY=.52*(p.bounce||0)+.32*(p.lagY||0)
+ return {drop,drape,sway,hem,flare,hairX,hairY}
 }
 export function hemAt(cloth,x){
  const u=unit(.5+(x-centre)/span)*panels,n=Math.min(panels-1,Math.floor(u))
@@ -70,10 +85,10 @@ export function coatUV(x,y,c){
  const local=hemAt(c,x)
  const edge=ramp(b,120,315)
  const root=1065-98*edge
- const scale=1+mix(local*.0048,c.drop*.0038,edge)
+ const scale=1+mix(local*.0048,(c.drop*.64+local*.36)*.0038,edge)
  const v=y>root?root+(y-root)/scale:y
  const amount=ramp(v,root-4,1205)
- const u=x+amount*(d*.465*c.drape-.73*c.sway)
+ const u=x+amount*(d*(.465*c.drape-.118*c.flare)-.78*c.sway)
  return [u,v]
 }
 // The silhouettes separating the two tails from the rear hair in the
@@ -91,7 +106,8 @@ function hair(c,x,y,sx,sy,tex,sample,col,tmp){
  const replace=ramp(y,955,1000)*ramp(c.drape,0,.22)
  const mask=garment(sx,sy)
  if(mask>=1||!replace)return
- sample(tex,x-.35*c.sway,y-912,tmp)
+ const tip=ramp(y,952,1180)
+ sample(tex,x-c.hairX*tip,y-912-c.hairY*tip,tmp)
  const a=unit(col[3]/249)*(1-replace*(1-mask))
  const b=unit(tmp[3]/249)*replace*(1-mask)
  if(a+b)for(let k=0;k<3;k++)col[k]=mix(col[k],tmp[k],b/(a+b))
@@ -123,7 +139,7 @@ export function drawSkirt(c,x,y,sx,sy,art,sample,col,tmp){
  const delay=.16+.5*unit(Math.abs(x-cx)/365)
  const reveal=ramp(c.drape,delay,delay+.095)
  if(!reveal)return
- const width=1.32-.38*c.drape
+ const width=1.32-.38*c.drape+lower*.094*c.flare
  const u=384+(x-cx)/width,v=52+416*t
  if(u<0||u>=767||v>=511)return
  const cut=seamY(sx),waist=ramp(sy,cut-1,cut+3)

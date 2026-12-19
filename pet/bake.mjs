@@ -30,9 +30,16 @@ function idle(t){
  const e=x=>{const k=Math.max(0,Math.min(x,1));return k*k*(3-2*k)}
  const breathe=(1-Math.cos(phase))*.5
  const blink=e((t-2.8)/.15)-e((t-3.01)/.22)
- return {...rest,left:blink,right:blink,lift:-7*breathe,shoulder:5*breathe,
-  tilt:breathe*1.35,tail:1.75*Math.sin(phase),laptop:breathe*3,
-  x:(e((t-1.1)/.23)-e((t-2.06)/.3))*(-.36),y:breathe*.23}
+ // Eyes find the screen before the chin follows. Catch the computer
+ // with a small lift of the wrist as she turns back.
+ const look=(a,b,c,d)=>e((t-a)/(b-a))-e((t-c)/(d-c))
+ const glance=look(.88,1.14,2.2,2.49),lean=look(1.05,1.62,2.31,2.94)
+ const adjust=look(1.33,1.78,2.39,3.10),sway=breathe*Math.sin(phase)
+ return {...rest,left:blink,right:blink,lift:-5*breathe,shoulder:5*breathe,
+  roll:-2.6*lean+1.5*breathe,bendX:-12*lean+6*sway,compress:10*lean-8*breathe,
+  tilt:1.9*breathe-3*lean,nod:11*lean,turn:-8*lean,point:-4*lean,
+  tail:4*sway+7*(adjust-lean),bounce:4*sway,laptop:4*breathe+16*adjust,
+  x:-.66*glance,y:.51*glance+.13*breathe,quiet:.48*lean}
 }
 const parts=[['idle',5,12,idle]]
 for(const key of ['hello','wink','think','laugh','sleep','walk']){
