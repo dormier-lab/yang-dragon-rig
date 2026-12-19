@@ -432,6 +432,7 @@ namespace YangDesktop
         void StartClip(string key)
         {
             state = key;
+            pending = "idle";
             lastFrame = -1;
             start = clock.ElapsedMilliseconds;
             if (key == "walk")
@@ -445,11 +446,17 @@ namespace YangDesktop
         void Request(string key)
         {
             Touch();
-            if (Asleep && key != "napIn")
+            // Only a seated pose can start another gesture. Keep the latest
+            // request until the feet are tucked in or the wake-up is complete.
+            if (state == "walk" || state == "napOut")
             {
                 pending = key;
+            }
+            else if (Asleep && key != "napIn")
+            {
                 double phase = state == "nap" ? 1 : Math.Min(1, (clock.ElapsedMilliseconds - start) / (double)pack.Clips[state].Duration);
                 StartClip("napOut");
+                pending = key;
                 start -= (long)((1 - phase) * pack.Clips["napOut"].Duration);
             }
             else StartClip(key);
@@ -466,7 +473,7 @@ namespace YangDesktop
             {
                 if (state == "walk")
                     origin = Geometry.Clamp(new Point(walkOrigin + WalkOffset(now - start), origin.Y), side, work);
-                StartClip(state == "napIn" ? "nap" : state == "napOut" ? pending : "idle");
+                StartClip(state == "napIn" ? "nap" : pending);
             }
             if (!auto || state != "idle") return;
             if (now - lastTouch >= 90000) StartClip("napIn");

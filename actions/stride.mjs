@@ -4,89 +4,118 @@ const unit=x=>Math.max(0,Math.min(1,x))
 const mix=(a,b,t)=>a+(b-a)*t
 const ramp=(t,a,b)=>{const u=unit((t-a)/(b-a));return u*u*(3-2*u)}
 const hump=(t,a,b,c)=>ramp(t,a,b)-ramp(t,b,c)
+// Painted leg cels. Each entry gives ankle x/y, knee x/y, then the sole.
+const keys=[
+ [165,301,163,144,446],[150,302,159,143,444],
+ [143,300,165,145,434],[140,262,178,151,429],
+ [133,288,211,160,435],[129,266,207,189,409],
+ [158,310,141,170,423],[147,320,148,165,430]
+]
+// Difference in height of the lowest point of each painted sole after
+// rotating at the ankle. Measured from the silhouette at 0.1 rad intervals.
+const offsets=[
+ [-4,-2,-1,0,0,1,2,1,1],[-10,-7,-4,-2,0,3,5,7,8],
+ [-2,0,1,1,0,0,-1,2,4],[-15,-9,-5,-2,0,1,1,0,-3],
+ [-14,-9,-5,-2,0,2,2,2,1],[-2,0,2,1,0,-2,-5,-9,-15],
+ [-9,-5,-3,-1,0,0,0,-1,-2],[-11,-10,-9,-4,0,6,11,16,20]
+]
+const pitches=[0,0,-.20,.26,.56,.77,-.48,0]
 export function stance(t,onDesk=false,close=false){
- const distance=(onDesk?1780:1382)*.15
- const stepA=ramp(t,1.21,1.77),stepB=ramp(t,1.89,2.45)
  const camera=onDesk?0:ramp(t,.04,.88)-ramp(t,4.26,5.2)
  const rise=ramp(t,.29,.93)-ramp(t,4.18,4.91)
  const advance=ramp(t,1.21,2.45)
  const settle=ramp(t,4.2,5.2)
+ const s=1-.25*camera,distance=267*s
  const truck=onDesk?distance*advance:distance*(.5*camera+settle)
  const center=627-truck
- const ground=1248-77*camera
- const scale=q=>onDesk?1:1-.326*camera+.04*q*(1-settle)
- const floor=q=>ground+(onDesk?27:73)*q*(1-settle)
- const s=scale(advance)
+ const ground=1248-44*camera
  const bend=hump(t,.04,.31,.52)+.62*hump(t,4.63,4.87,5.2)
  const push=hump(t,.53,.9,1.14)-.5*hump(t,.91,1.07,1.29)
  const swingA=hump(t,1.21,1.48,1.77),swingB=hump(t,1.89,2.16,2.45)
- const landA=hump(t,1.48,1.82,2.13),landB=hump(t,2.27,2.48,2.76)
- const balance=-38*hump(t,.91,1.22,1.61)+43*hump(t,1.54,1.94,2.32)+20*hump(t,2.18,2.43,2.78)
- const bodyX=center+distance*advance+balance+(.6*push+2*bend)
- const high=397*rise-19*bend+19*push+23*(swingA+swingB)-58*landA-24*landB
- const bodyY=floor(advance)-s*(1248+high)
+ const landA=hump(t,1.65,1.82,2.06),landB=hump(t,2.27,2.48,2.76)
+ const yaw=ramp(t,.93,1.36)-ramp(t,2.36,2.8)
+ const balance=32*hump(t,.89,1.25,1.61)-29*hump(t,1.59,2.07,2.39)+9*hump(t,2.25,2.46,2.8)
+ const bodyX=center+distance*advance+s*balance
+ const high=314*rise-18*bend+13*push+12*(swingA+swingB)-24*landA-19*landB
+ const bodyY=ground-s*(1248+high)
  // The close camera follows the face. The full view stays fixed during contact.
  const zoom=close?1/s:1
  const projectX=x=>close?627+(x-bodyX)*zoom:x
  const projectY=y=>close?(y-bodyY)*zoom:y
- const foot=(side,q,a,b)=>{
-  const phase=unit((t-a)/(b-a)),air=Math.sin(Math.PI*phase)**2
-  const lift=air*(side===1?101:95)
-  const roll=air*(.34-.72*phase)
-  const x=projectX(center+side*99*scale(q)+distance*q),y=projectY(floor(q)-lift)
-  const depth=scale(q)*zoom
-  const ankle=146*depth
-  const hipX=projectX(bodyX+side*91*s)
-  const hipY=projectY(bodyY+1044*s)
-  const length=Math.max(68*depth,y-ankle-hipY)
-  // Two articulated links meet at a forward-bending knee. The shoe rotates
-  // separately around the ankle. Shorten the visible shin as the knee rises.
-  const kneeX=mix(hipX,x,.52)+depth*(air*(54-22*phase)+side*13*(1-rise))
-  const kneeY=y-ankle-Math.min(length*.47,173*depth)*(1-.32*air)
-  return {x,y,side,air,depth,ankle,hipX,hipY,kneeX,kneeY,
-   ground:projectY(floor(q)),c:Math.cos(roll),s:Math.sin(roll),pitch:1+air*(.17-.42*phase)}
+ function foot(near,a,b){
+  const phase=unit((t-a)/(b-a)),q=ramp(phase,.035,.97)
+  const air=hump(phase,0,.43,1)
+  const side=near?-1:1
+  const depth=s*zoom*(near?1:.966)
+  const base=center+s*(-36+side*69)
+  const floor=ground+s*((near?14:-15)*rise-9*(1-rise))
+  const x=projectX(base+distance*q),y=projectY(floor-air*s*(near?91:82))
+  // Paint changes happen at toe-off, passing and heel strike. Roll the
+  // rigid foot between those keys, then place the lowest part of its sole.
+  const key=near
+   ? phase<.085?0:phase<.165?3:phase<.29?4:phase<.405?5:phase<.49?4:phase<.625?7:phase<.89?6:7
+   : phase<.12?7:phase<.30?4:phase<.415?5:phase<.55?3:phase<.675?1:phase<.91?2:1
+  const [u,v,ku,kv,sole]=keys[key]
+  const pitch=.69*hump(phase,0,.33,.567)-(near?.41:.25)*hump(phase,.56,.77,1)
+  const roll=Math.max(-.4,Math.min(.4,pitch-pitches[key]))
+  const z=4+10*roll,k=Math.min(7,Math.floor(z))
+  const ankleY=y-(sole-v+mix(offsets[key][k],offsets[key][k+1],z-k))*depth
+  const hipX=projectX(bodyX+s*(-36+side*(64-36*yaw)))
+  const hipY=projectY(bodyY+1113*s)
+  const kneeX=x+(hipX-x)*.43+depth*(-5*side+20*yaw+46*air)
+  const shinLength=depth*(151-32*air)
+  const kneeY=ankleY-Math.sqrt(Math.max((95*depth)**2,shinLength**2-(kneeX-x)**2))
+  const angle=Math.atan2(kneeX-x,ankleY-kneeY)-Math.atan2(ku-u,v-kv)
+  return {x,y,side,air,depth,key,ankleY,hipX,hipY,kneeX,kneeY,
+   ground:projectY(floor),u,v,ku,kv,rc:Math.cos(roll),rs:Math.sin(roll),c:Math.cos(angle),sn:Math.sin(angle),
+   length:Math.hypot(ku-u,v-kv)/Math.hypot(kneeX-x,kneeY-ankleY)}
  }
- const feet=[foot(-1,stepB,1.89,2.45),foot(1,stepA,1.21,1.77)]
+ // The screen-left foot crosses in front of the planted right foot.
+ const feet=[foot(false,1.89,2.45),foot(true,1.21,1.77)]
  return {x:projectX(bodyX),y:projectY(bodyY),scale:s*zoom,feet,rise,
-  hem:rise*(.42*balance+18*(swingA-swingB)-12*landA+8*landB),
-  lean:.022*balance+2.7*(swingA-swingB)-1.4*landA,
-  swing:swingA-swingB,shade:ramp(rise,0,.32),ground:projectY(floor(advance))}
+  hem:rise*(-.26*balance+12*(swingA-swingB)-6*landA+5*landB),
+  lean:.022*balance+1.5*(swingA-swingB)-1.0*landA,
+  swing:.64*(swingA-swingB),shade:ramp(rise,0,.25),ground:projectY(ground)}
 }
+// Lock the shoe below the cuff. The shin pivots around the ankle and
+// the upper leg meets the torso under the skirt.
 function shoeAt(leg,x,y,art,sample,out){
- const dx=x-leg.x,dy=y-leg.y+leg.ankle,d=leg.depth
- if(y<leg.hipY||y>leg.y+56*d||Math.abs(dx)>Math.abs(leg.hipX-leg.x)+181*d)return false
- const ankleY=leg.y-leg.ankle
- const lower=unit((ankleY-y)/Math.max(1,ankleY-leg.kneeY))
- const upper=unit((leg.kneeY-y)/Math.max(1,leg.kneeY-leg.hipY))
- const axis=mix(mix(leg.x,leg.kneeX,lower),leg.hipX,upper)
- const foot=ramp(dy/d,-44,16)
- const fx=mix(x-axis,leg.c*dx+leg.s*dy,foot)
- const fy=mix(333-178*lower-143*upper,333+(-leg.s*dx+leg.c*dy)/(.802*d*leg.pitch),foot)
- const anchor=leg.side<0?81:87
- const u=anchor+fx/(1.18*d*(1+.07*leg.air))
- if(u<0||u>=159||fy<0||fy>=527)return false
- sample(leg.side<0?art.legL:art.legR,u,fy,out)
- if(out[3]<3)return false
- const light=1-.23*ramp(fy,260,50)-.04*(1-leg.air)
- for(let i=0;i<3;i++)out[i]*=light
- return true
+ const d=leg.depth,dx=x-leg.x,dy=y-leg.ankleY
+ if(Math.abs(dx)>260*d||y>leg.y+6*d)return false
+ const w=ramp(dy/d,16,-55)
+ let u=leg.u+mix((leg.rc*dx+leg.rs*dy)/d,(leg.c*dx+leg.sn*dy)/d,w)
+ let v=leg.v+mix((-leg.rs*dx+leg.rc*dy)/d,(-leg.sn*dx+leg.c*dy)*leg.length,w)
+ const top=ramp((y-leg.kneeY)/d,18,-65)
+ if(top){
+  const f=unit((leg.kneeY-y)/Math.max(38*d,leg.kneeY-leg.hipY))
+  const axis=mix(leg.kneeX,leg.hipX,f)
+  u=mix(u,leg.ku+(x-axis)/d,top)
+  v=mix(v,leg.kv+(y-leg.kneeY)/d,top)
+ }
+ if(u<1||u>=322||v<1||v>=470)return false
+ sample(art.legs,(leg.key%4)*324+u,(leg.key>>2)*472+v,out)
+ return out[3]>=3
 }
 // Composite into the empty area behind the skirt using straight alpha.
 export function groundLayer(w,x,y,art,sample,out,tmp){
- if(!w.shade||out[3]>=1||y<w.y+1015*w.scale)return
+ if(!w.shade||out[3]>=1||y<w.y+1110*w.scale)return
  const transparency=1-out[3]
  let a=0
  if(y>w.ground-150*w.scale&&y<w.ground+150*w.scale){
-  const u=(x-w.x)/(376*w.scale),v=(y-w.ground+17*w.scale)/(60*w.scale)
+  const u=(x-w.x+33*w.scale)/(335*w.scale),v=(y-w.ground+17*w.scale)/(60*w.scale)
   a=.15*Math.max(0,1-u*u-v*v)**2
   for(const foot of w.feet){
-   const b=(x-foot.x)/(117*foot.depth),c=(y-foot.ground+6*foot.depth)/(24*foot.depth)
+   const b=(x-foot.x)/(93*foot.depth),c=(y-foot.ground+6*foot.depth)/(19*foot.depth)
    a+=.37*Math.max(0,1-b*b-c*c)**2*(1-.82*foot.air)
   }
  }
  let r=47,g=53,b=44
  for(const leg of w.feet){
   if(!shoeAt(leg,x,y,art,sample,tmp))continue
+  const shadow=ramp((y-w.y)/w.scale,1380,1210)
+  const overlap=ramp(Math.abs(w.feet[0].x-w.feet[1].x)/w.scale,135,45)
+  const light=1-.20*shadow-(leg.side>0 ? .045+.095*overlap : 0)
+  for(let i=0;i<3;i++)tmp[i]*=light
   const weight=unit(tmp[3]/248),sum=weight+(1-weight)*a
   r=mix(r,tmp[0],weight/sum);g=mix(g,tmp[1],weight/sum);b=mix(b,tmp[2],weight/sum)
   a=sum

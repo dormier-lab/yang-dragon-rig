@@ -10,7 +10,20 @@ const root=new URL('dist/',import.meta.url)
 mkdirSync(root,{recursive:true})
 const small=process.argv.includes('--compact')
 const size=small?256:288
-const {render}=createRenderer(size,'desk')
+// Downsample in premultiplied space to preserve narrow outlines and straps.
+const source=createRenderer(size*2,'desk')
+const resolved=new Uint8ClampedArray(size*size*4)
+function render(p){
+ const raw=source.render(p,true),row=size*8
+ for(let y=0,k=0;y<size;y++)for(let x=0;x<size;x++,k+=4){
+  const i=2*y*row+8*x,j=i+row
+  const a=raw[i+3],b=raw[i+7],c=raw[j+3],d=raw[j+7],w=a+b+c+d
+  for(let n=0;n<3;n++)resolved[k+n]=w
+   ? (raw[i+n]*a+raw[i+n+4]*b+raw[j+n]*c+raw[j+n+4]*d)/w : 0
+  resolved[k+3]=w/4
+ }
+ return resolved
+}
 const uint=v=>{const b=Buffer.alloc(4);b.writeUInt32LE(v);return b}
 function idle(t){
  const phase=t*Math.PI/2.5
@@ -28,7 +41,7 @@ for(const key of ['hello','wink','think','laugh','sleep','walk']){
 }
 parts.push(['napIn',nap.enter,18,t=>napPose(t)],['nap',nap.period,12,t=>motion('nap',t)],['napOut',nap.exit,18,t=>napPose(nap.enter+nap.period+t,true)])
 const palette=small?makePalette(parts.map(([,time,,pose])=>
- new Uint8Array(render({...pose(time*.42),onDesk:true},true)))):null
+ new Uint8Array(render({...pose(time*.42),onDesk:true})))):null
 const file=new URL('Yang.tmp',root),out=new URL('Yang.pak',root)
 const f=openSync(file,'w')
 const write=b=>{for(let p=0;p<b.length;){const n=writeSync(f,b,p,b.length-p);if(!n)throw Error('short write');p+=n}}
@@ -41,7 +54,7 @@ try{
   const n=Math.round(time*rate)
   write(Buffer.from([name.length]));write(Buffer.from(name));write(uint(n));write(uint(Math.round(time*1000)))
   for(let i=0;i<n;i++){
-   const pixels=render({...pose(time*i/n),onDesk:true},true)
+   const pixels=render({...pose(time*i/n),onDesk:true})
    let opaque=0
    for(let j=0;j<pixels.length;j+=4){
     let a=pixels[j+3];if(a<7)a=0

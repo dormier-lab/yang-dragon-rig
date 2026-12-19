@@ -117,14 +117,38 @@ for(let j=0;j<=100;j++){
  assert.ok(Math.abs(awake.asleep-p.asleep)<1e-8)
 }
 assert.ok(!sleeping.equals(Buffer.from(render(motion('nap',1.8),true))))
-// Both feet travel the same distance. The planted foot stays still in
-// desktop coordinates, including when the window moves with the pelvis.
-for(let i=0;i<=124;i++){
- const t=1.21+i/100, u=i/124, offset=1780*.15*u*u*(3-2*u)
- const {feet}=stance(t,true)
- assert.ok(feet[0].air*feet[1].air<1e-10)
- if(t<=1.89)assert.ok(Math.abs(feet[0].x+offset-528)<1e-8)
- if(t>=1.77)assert.ok(Math.abs(feet[1].x+offset-726-267)<1e-8)
+// The nearer leg passes in front on the first step, then the farther
+// one passes behind. Test contact in screen space, including window travel.
+for(const desk of [true,false]){
+ const screenFoot=(i,t)=>{
+  const u=Math.max(0,Math.min(1,(t-1.21)/1.24))
+  return stance(t,desk).feet[i].x+(desk?267*u*u*(3-2*u):0)
+ }
+ const restX=[screenFoot(0,1.21),screenFoot(1,1.21)]
+ const step=267*(desk?1:.75)
+ assert.ok(restX[1]<restX[0])
+ const seen=new Set(),crossings=[]
+ let prev=-1
+ for(let i=0;i<=124;i++){
+  const t=1.21+i/100,{feet}=stance(t,desk)
+  assert.ok(feet[0].air*feet[1].air<1e-10)
+  const order=Math.sign(feet[1].x-feet[0].x)
+  if(order!==prev)crossings.push(t)
+  prev=order
+  for(const [j,f] of feet.entries()){
+   seen.add(f.key)
+   assert.ok(f.kneeY<f.ankleY && f.ankleY<f.y)
+   assert.ok(f.y<=f.ground+1e-7)
+   const start=j===0?1.89:1.21,end=j===0?2.45:1.77
+   if(t>start&&t<end)continue
+   const target=restX[j]+(t>=end?step:0)
+   assert.ok(Math.abs(screenFoot(j,t)-target)<1e-7,'support foot slips')
+   assert.ok(Math.abs(f.y-f.ground)<1e-7,'sole misses ground')
+  }
+ }
+ assert.equal(seen.size,8)
+ assert.equal(crossings.length,2)
+ assert.ok(crossings[0]<1.77&&crossings[1]>1.89)
 }
 const standing=Buffer.from(render(walkPose(walk.stand,true),true))
 assert.ok(!neutral.equals(standing))
