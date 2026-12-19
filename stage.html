@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小泱 · 观星龙</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffdd9e;--ink:#fffaed;--paper:#151e37;--sky:#0e172f;--soft:#c7cfe5;--stroke:#eccd9555}
+html,body{height:100%;margin:0}
+body{background:var(--sky);font:15px/1.5 system-ui,'Microsoft Yahei',sans-serif;color:var(--ink);overflow:hidden}
+body.day{color-scheme:light;--sky:#f9f4e9;--ink:#232c49;--paper:#fffaf0;--gold:#976120;--soft:#516680;--stroke:#ab875d66}
+button,select{font:inherit;color:inherit;cursor:pointer;background:none;border:0;border-radius:12px;padding:10px 14px;touch-action:manipulation}
+button:hover,select:hover{background:#9395b326}
+button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#observatory{position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;background:radial-gradient(ellipse at 50% 45%,#425780 0,#223257 41%,#101930 77%,#0a1125 100%)}
+.day #observatory{background:radial-gradient(ellipse at 50% 45%,#d1e4ee,#eaf0f3 50%,#fdf6e8)}
+#sky,#map{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#sky{opacity:.76}
+#map svg{position:absolute;left:50%;top:48%;width:min(142vw,105vh);height:auto;transform:translate(-50%,-50%);color:var(--gold)}
+#sky i{position:absolute;display:block;width:var(--r);height:var(--r);border-radius:100%;background:var(--gold);opacity:var(--alpha)}
+#sky i.big{clip-path:polygon(50% 0,62% 39%,100% 50%,62% 60%,50% 100%,38% 60%,0 50%,38% 39%);animation:pulse 4s ease-in-out infinite alternate;animation-delay:var(--lag)}
+@keyframes pulse{to{opacity:.22;transform:scale(.62)}}
+header{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;padding:clamp(16px,3vw,46px);pointer-events:none}
+header>*{pointer-events:auto}
+h1{font:600 clamp(28px,3vw,46px)/1.28 'Songti SC',SimSun,serif;letter-spacing:.11em;margin:8px 0}
+h1 small{font-size:.5em;letter-spacing:.16em}
+.kicker{font:12px Georgia,serif;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
+.tools,nav{display:flex;align-items:center;gap:4px;padding:5px;border:1px solid var(--stroke);border-radius:20px;background:color-mix(in srgb,var(--paper) 93%,transparent);box-shadow:0 12px 30px #04092128}
+.tools button{min-width:42px;padding:10px}
+#open span{margin-left:7px;vertical-align:middle;font-size:14px}
+.tools [aria-expanded=true]{color:var(--gold);background:#8c91b42b}
+#model{position:absolute;inset:2% 0 0;margin:auto;display:flex;justify-content:center;align-items:flex-end;touch-action:pan-y;user-select:none;transition:transform .35s ease}
+#model>svg{display:block;width:min(99vw,87.11111dvh);height:auto;max-height:100%;overflow:hidden;filter:drop-shadow(0 10px 14px #05143042)}
+#model .muted{opacity:.065}
+#model .off{display:none}
+footer{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:0;right:0;display:grid;place-items:center;gap:12px;pointer-events:none;transition:transform .35s ease}
+nav{pointer-events:auto;border-radius:24px;padding:7px;gap:5px;max-width:96vw}
+nav button{display:inline-flex;font-size:15px;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-width:84px;border-radius:16px;padding:12px 16px}
+nav button[aria-pressed=true]{background:linear-gradient(120deg,#ffedc5,#f8cf82);color:#32284a;font-weight:600;box-shadow:inset 0 0 0 1px #fff3cc}
+.hint{position:absolute;bottom:40px;left:3vw;color:var(--soft);font-size:13px;letter-spacing:.06em}
+.credit{position:absolute;bottom:36px;right:3vw;color:var(--soft);font:12px/1.66 system-ui;text-align:right}
+.credit a{color:inherit;text-underline-offset:3px}
+.inspection .credit{display:none}
+@media(max-width:1020px){.credit{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:10px}}
+@media(max-width:620px){.credit{top:82px;bottom:auto;z-index:2}.credit a{padding:5px 0}body:not(.inspection) #observatory #model{inset:10% 0 15%}#observatory #map svg{top:54%}}
+@media(max-height:500px){.credit{display:none}}
+#panel{position:absolute;z-index:4;right:2vw;top:calc(65px + 3vw);bottom:24px;min-height:180px;width:min(340px,94vw);background:var(--paper);border:1px solid var(--stroke);box-shadow:0 12px 48px #0003;border-radius:22px;display:flex;flex-direction:column;padding:17px}
+#panel[hidden]{display:none}
+#panel section{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#panel h2{margin:0;font:600 19px/1.4 system-ui}
+#panel h2 small{font-size:13px;font-weight:400;color:var(--gold)}
+#panel p{font-size:13px;color:var(--soft);margin:7px 0 9px}
+#panel button{padding:7px 9px}
+#panel select{background:var(--paper);border:1px solid var(--stroke);font-size:14px;flex:1;padding:8px}
+#panel .restore{font-size:14px;border:1px solid var(--stroke)}
+#list{overflow:auto;scrollbar-width:thin;margin-top:12px;flex:1}
+#list div{display:flex;align-items:center;gap:7px;border-top:1px solid #9992;font-size:14px}
+#list div button:first-child{color:var(--soft)}
+#list div button:last-child{flex:1;text-align:left;border-radius:6px}
+#list div [aria-pressed=true]{color:var(--gold);background:#b3b3cc25}
+#list code{display:block;color:var(--soft);font-size:11px}
+.paused #sky i{animation-play-state:paused}
+@media(min-width:1050px){body.inspection #model,body.inspection footer{transform:translateX(-13vw)}}
+@media(max-width:1020px){.hint{display:none}header{padding:16px}nav button{min-width:70px}}
+@media(max-aspect-ratio:1/1){#model{inset:12% 0 0}#model>svg{width:min(100vw,78.2dvh)}#map svg{top:55%}h1{font-size:25px}.kicker{font-size:10px}.tools{gap:0}#open span{display:none}#panel{max-height:49dvh;top:auto;bottom:5px;left:50%;transform:translateX(-50%);width:98%}.inspection #model{inset:8% 0 49%}.inspection #model>svg{width:auto;height:100%}.inspection footer{display:none}}
+@media(max-width:620px){nav{gap:2px;padding:5px}nav button{flex-direction:column;font-size:13px;min-width:min(16vw,65px);padding:9px 5px;gap:3px}#model{inset:15% 0 13%}#model>svg{width:min(100vw,64dvh)}#map svg{top:51%}footer{bottom:max(3dvh,env(safe-area-inset-bottom))}#model:after{content:'';position:absolute;bottom:0;background:linear-gradient(transparent,var(--sky));height:8%;width:100%;pointer-events:none}#observatory{background-color:var(--sky)}}
+@media(max-height:500px){header{padding:9px}.hint,.kicker{display:none}h1{font-size:22px}#panel{top:65px;bottom:8px;width:255px}nav{padding:3px;gap:2px}nav button{font-size:12px;min-width:56px;padding:6px}nav svg{display:none}footer{bottom:4px}}
+@media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main id="observatory">
+<div id="sky" aria-hidden="true"></div><div id="map" aria-hidden="true"></div>
+<header><div><div class="kicker">✧ &nbsp; Star Atlas</div><h1>小泱 <small>观星龙</small></h1></div>
+<div class="tools"><button id="theme" aria-label="切换日夜" title="切换日夜"></button><button id="play" aria-label="暂停" title="暂停"></button><button id="open" aria-expanded="false" aria-controls="panel" aria-label="图层"></button></div></header>
+<div id="model" role="img" aria-label="银发紫眸的观星龙小泱，戴着星盘发饰，双手捧着星图册。"></div>
+<div class="hint">移动指针跟随视线 · 轻点眨眼</div>
+<div class="credit">灵感来源　<a href="https://www.bilibili.com/opus/1238613841710940181" target="_blank" rel="noreferrer">ZipZipPipe</a>　·　<a href="https://github.com/TreapGoGo/deepseek-whale-girl/issues/36" target="_blank" rel="noreferrer">JerryZRic</a></div>
+<footer><nav id="controls" aria-label="动作"></nav></footer>
+<aside id="panel" hidden aria-label="图层检查">
+<section><h2>图层 <small id="count"></small></h2><button id="close" aria-label="关闭图层">✕</button></section>
+<p>点名称聚焦图层，点眼睛切换可见性。</p>
+<section><select id="group" aria-label="筛选部件组"></select><button class="restore" id="reset">全部显示</button></section>
+<div id="list"></div></aside>
+</main>
+<script>
+/* INLINE_RIG */
+</script>
+<script>
+/* INLINE_PLAYER */
+</script>
+</body></html>

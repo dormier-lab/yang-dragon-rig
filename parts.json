@@ -1,0 +1,576 @@
+{
+  "width": 1600,
+  "height": 1800,
+  "order": "bottom-to-top",
+  "origin": "top-left",
+  "layers": [
+    {
+      "name": "Wing_L",
+      "group": "龙翼",
+      "x": 96,
+      "y": 900,
+      "width": 430,
+      "height": 594
+    },
+    {
+      "name": "Wing_R",
+      "group": "龙翼",
+      "x": 1074,
+      "y": 900,
+      "width": 430,
+      "height": 594
+    },
+    {
+      "name": "Hair_Back",
+      "group": "后发",
+      "x": 210,
+      "y": 192,
+      "width": 1166,
+      "height": 1405
+    },
+    {
+      "name": "Hair_Trail_L",
+      "group": "后发",
+      "x": 48,
+      "y": 639,
+      "width": 343,
+      "height": 918
+    },
+    {
+      "name": "Hair_Trail_R",
+      "group": "后发",
+      "x": 1209,
+      "y": 639,
+      "width": 343,
+      "height": 918
+    },
+    {
+      "name": "Temple_Hair_L",
+      "group": "后发",
+      "x": 281,
+      "y": 525,
+      "width": 258,
+      "height": 890
+    },
+    {
+      "name": "Temple_Hair_R",
+      "group": "后发",
+      "x": 1061,
+      "y": 525,
+      "width": 258,
+      "height": 890
+    },
+    {
+      "name": "Neck",
+      "group": "衣装",
+      "x": 535,
+      "y": 977,
+      "width": 542,
+      "height": 470
+    },
+    {
+      "name": "Coat",
+      "group": "衣装",
+      "x": 366,
+      "y": 1124,
+      "width": 868,
+      "height": 676
+    },
+    {
+      "name": "Sleeve_L",
+      "group": "衣装",
+      "x": 198,
+      "y": 1221,
+      "width": 408,
+      "height": 579
+    },
+    {
+      "name": "Sleeve_R",
+      "group": "衣装",
+      "x": 994,
+      "y": 1221,
+      "width": 408,
+      "height": 579
+    },
+    {
+      "name": "Mantle_L",
+      "group": "衣装",
+      "x": 278,
+      "y": 1085,
+      "width": 496,
+      "height": 340
+    },
+    {
+      "name": "Mantle_R",
+      "group": "衣装",
+      "x": 826,
+      "y": 1085,
+      "width": 496,
+      "height": 340
+    },
+    {
+      "name": "Scarf",
+      "group": "衣装",
+      "x": 603,
+      "y": 1079,
+      "width": 388,
+      "height": 200
+    },
+    {
+      "name": "Ribbon_L",
+      "group": "衣装",
+      "x": 587,
+      "y": 1150,
+      "width": 226,
+      "height": 335
+    },
+    {
+      "name": "Ribbon_R",
+      "group": "衣装",
+      "x": 787,
+      "y": 1150,
+      "width": 226,
+      "height": 335
+    },
+    {
+      "name": "Brooch",
+      "group": "衣装",
+      "x": 715,
+      "y": 1155,
+      "width": 170,
+      "height": 236
+    },
+    {
+      "name": "Ear_L",
+      "group": "耳饰",
+      "x": 202,
+      "y": 633,
+      "width": 277,
+      "height": 199
+    },
+    {
+      "name": "Ear_R",
+      "group": "耳饰",
+      "x": 1121,
+      "y": 633,
+      "width": 277,
+      "height": 199
+    },
+    {
+      "name": "Earring_L",
+      "group": "耳饰",
+      "x": 323,
+      "y": 782,
+      "width": 46,
+      "height": 155
+    },
+    {
+      "name": "Earring_R",
+      "group": "耳饰",
+      "x": 1231,
+      "y": 782,
+      "width": 46,
+      "height": 155
+    },
+    {
+      "name": "Face",
+      "group": "脸部",
+      "x": 409,
+      "y": 266,
+      "width": 782,
+      "height": 830
+    },
+    {
+      "name": "Cheek_L",
+      "group": "脸部",
+      "x": 436,
+      "y": 826,
+      "width": 240,
+      "height": 124
+    },
+    {
+      "name": "Cheek_R",
+      "group": "脸部",
+      "x": 924,
+      "y": 826,
+      "width": 240,
+      "height": 124
+    },
+    {
+      "name": "Nose",
+      "group": "脸部",
+      "x": 786,
+      "y": 850,
+      "width": 22,
+      "height": 28
+    },
+    {
+      "name": "Mouth_Inside",
+      "group": "脸部",
+      "x": 748,
+      "y": 946,
+      "width": 104,
+      "height": 23
+    },
+    {
+      "name": "Fang",
+      "group": "脸部",
+      "x": 760,
+      "y": 947,
+      "width": 22,
+      "height": 9
+    },
+    {
+      "name": "Lip",
+      "group": "脸部",
+      "x": 745,
+      "y": 943,
+      "width": 110,
+      "height": 44
+    },
+    {
+      "name": "Eye_White_L",
+      "group": "眼睛",
+      "x": 485,
+      "y": 643,
+      "width": 231,
+      "height": 212
+    },
+    {
+      "name": "Eye_White_R",
+      "group": "眼睛",
+      "x": 884,
+      "y": 643,
+      "width": 231,
+      "height": 212
+    },
+    {
+      "name": "Iris_L",
+      "group": "眼睛",
+      "x": 524,
+      "y": 644,
+      "width": 176,
+      "height": 208
+    },
+    {
+      "name": "Iris_R",
+      "group": "眼睛",
+      "x": 900,
+      "y": 644,
+      "width": 176,
+      "height": 208
+    },
+    {
+      "name": "Pupil_L",
+      "group": "眼睛",
+      "x": 572,
+      "y": 672,
+      "width": 80,
+      "height": 132
+    },
+    {
+      "name": "Pupil_R",
+      "group": "眼睛",
+      "x": 948,
+      "y": 672,
+      "width": 80,
+      "height": 132
+    },
+    {
+      "name": "Catchlight_L",
+      "group": "眼睛",
+      "x": 552,
+      "y": 675,
+      "width": 120,
+      "height": 131
+    },
+    {
+      "name": "Catchlight_R",
+      "group": "眼睛",
+      "x": 928,
+      "y": 675,
+      "width": 120,
+      "height": 131
+    },
+    {
+      "name": "Lid_Shadow_L",
+      "group": "眼睛",
+      "x": 484,
+      "y": 614,
+      "width": 232,
+      "height": 88
+    },
+    {
+      "name": "Lid_Shadow_R",
+      "group": "眼睛",
+      "x": 884,
+      "y": 614,
+      "width": 232,
+      "height": 88
+    },
+    {
+      "name": "Lash_Lower_L",
+      "group": "眼睛",
+      "x": 494,
+      "y": 802,
+      "width": 109,
+      "height": 53
+    },
+    {
+      "name": "Lash_Lower_R",
+      "group": "眼睛",
+      "x": 997,
+      "y": 802,
+      "width": 109,
+      "height": 53
+    },
+    {
+      "name": "Lash_Upper_L",
+      "group": "眼睛",
+      "x": 446,
+      "y": 640,
+      "width": 272,
+      "height": 122
+    },
+    {
+      "name": "Lash_Upper_R",
+      "group": "眼睛",
+      "x": 882,
+      "y": 640,
+      "width": 272,
+      "height": 122
+    },
+    {
+      "name": "Eyebrow_L",
+      "group": "眼睛",
+      "x": 518,
+      "y": 582,
+      "width": 171,
+      "height": 34
+    },
+    {
+      "name": "Eyebrow_R",
+      "group": "眼睛",
+      "x": 911,
+      "y": 582,
+      "width": 171,
+      "height": 34
+    },
+    {
+      "name": "Crown",
+      "group": "前发",
+      "x": 294,
+      "y": 184,
+      "width": 1006,
+      "height": 563
+    },
+    {
+      "name": "Horn_L",
+      "group": "前发",
+      "x": 334,
+      "y": 68,
+      "width": 250,
+      "height": 376
+    },
+    {
+      "name": "Horn_R",
+      "group": "前发",
+      "x": 1016,
+      "y": 68,
+      "width": 250,
+      "height": 376
+    },
+    {
+      "name": "Side_Fan_L",
+      "group": "前发",
+      "x": 257,
+      "y": 241,
+      "width": 376,
+      "height": 574
+    },
+    {
+      "name": "Side_Fan_R",
+      "group": "前发",
+      "x": 967,
+      "y": 241,
+      "width": 376,
+      "height": 574
+    },
+    {
+      "name": "Long_Lock_L",
+      "group": "前发",
+      "x": 363,
+      "y": 433,
+      "width": 230,
+      "height": 924
+    },
+    {
+      "name": "Long_Lock_R",
+      "group": "前发",
+      "x": 1007,
+      "y": 433,
+      "width": 230,
+      "height": 924
+    },
+    {
+      "name": "Fringe_Wide_L",
+      "group": "前发",
+      "x": 401,
+      "y": 217,
+      "width": 335,
+      "height": 462
+    },
+    {
+      "name": "Fringe_Wide_R",
+      "group": "前发",
+      "x": 864,
+      "y": 217,
+      "width": 335,
+      "height": 462
+    },
+    {
+      "name": "Fringe_Left",
+      "group": "前发",
+      "x": 535,
+      "y": 217,
+      "width": 294,
+      "height": 366
+    },
+    {
+      "name": "Fringe_Right",
+      "group": "前发",
+      "x": 735,
+      "y": 205,
+      "width": 380,
+      "height": 370
+    },
+    {
+      "name": "Fringe_Center",
+      "group": "前发",
+      "x": 681,
+      "y": 241,
+      "width": 226,
+      "height": 424
+    },
+    {
+      "name": "Forelock",
+      "group": "前发",
+      "x": 617,
+      "y": 93,
+      "width": 198,
+      "height": 166
+    },
+    {
+      "name": "Star_Pin",
+      "group": "前发",
+      "x": 1044,
+      "y": 353,
+      "width": 187,
+      "height": 159
+    },
+    {
+      "name": "Pin_Chain",
+      "group": "前发",
+      "x": 1139,
+      "y": 476,
+      "width": 99,
+      "height": 176
+    },
+    {
+      "name": "Page_Block_L",
+      "group": "星图册",
+      "x": 415,
+      "y": 1356,
+      "width": 388,
+      "height": 444
+    },
+    {
+      "name": "Page_Block_R",
+      "group": "星图册",
+      "x": 797,
+      "y": 1356,
+      "width": 388,
+      "height": 444
+    },
+    {
+      "name": "Leaf_L",
+      "group": "星图册",
+      "x": 456,
+      "y": 1326,
+      "width": 346,
+      "height": 172
+    },
+    {
+      "name": "Leaf_R",
+      "group": "星图册",
+      "x": 798,
+      "y": 1326,
+      "width": 346,
+      "height": 172
+    },
+    {
+      "name": "Binding_L",
+      "group": "星图册",
+      "x": 387,
+      "y": 1375,
+      "width": 424,
+      "height": 425
+    },
+    {
+      "name": "Binding_R",
+      "group": "星图册",
+      "x": 789,
+      "y": 1375,
+      "width": 424,
+      "height": 425
+    },
+    {
+      "name": "Atlas_Spine",
+      "group": "星图册",
+      "x": 747,
+      "y": 1481,
+      "width": 106,
+      "height": 319
+    },
+    {
+      "name": "Atlas_Seal",
+      "group": "星图册",
+      "x": 898,
+      "y": 1542,
+      "width": 188,
+      "height": 192
+    },
+    {
+      "name": "Cuff_L",
+      "group": "星图册",
+      "x": 250,
+      "y": 1553,
+      "width": 235,
+      "height": 247
+    },
+    {
+      "name": "Cuff_R",
+      "group": "星图册",
+      "x": 1115,
+      "y": 1553,
+      "width": 235,
+      "height": 247
+    },
+    {
+      "name": "Hand_L",
+      "group": "星图册",
+      "x": 358,
+      "y": 1508,
+      "width": 190,
+      "height": 210
+    },
+    {
+      "name": "Hand_R",
+      "group": "星图册",
+      "x": 1052,
+      "y": 1508,
+      "width": 190,
+      "height": 210
+    }
+  ]
+}
