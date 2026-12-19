@@ -1,0 +1,92 @@
+// Run from the repository root with Node 24. Decode every exported frame.
+import assert from 'node:assert/strict'
+import {inflateSync,crc32} from 'node:zlib'
+import {clips,motion,rest} from './motion.mjs'
+import {createRenderer} from './render.mjs'
+import {makeAnimation} from './apng.mjs'
+
+const size=360, stride=4*size
+const {render}=createRenderer(size,'portrait')
+const neutral=Buffer.from(render(rest,true))
+const signatures=new Set()
+function checkFrame(image,id){
+ let solid=0
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const a=image[(y*size+x)*4+3]
+  if(x===0||x===size-1||y===0||y===size-1)assert.equal(a,0,id+' touches the border')
+  if(a===255)solid++
+ }
+ assert.ok(solid>size*size*.14,id+' has no subject')
+}
+function checkFile(buf,hashes,duration){
+ assert.equal(buf.subarray(0,8).toString('hex'),'89504e470d0a1a0a')
+ let at=8,seq=0,frame=0,controls=0,time=0
+ const types=[]
+ while(at<buf.length){
+  const n=buf.readUInt32BE(at),end=at+8+n
+  const type=buf.toString('ascii',at+4,at+8),data=buf.subarray(at+8,end)
+  types.push(type)
+  assert.equal(crc32(buf.subarray(at+4,end)),buf.readUInt32BE(end))
+  at=end+4
+  if(type==='IHDR'){
+   assert.equal(data.readUInt32BE(0),size)
+   assert.equal(data.readUInt32BE(4),size)
+   assert.equal(data[9],6)
+  }
+  if(type==='acTL'){
+   assert.equal(data.readUInt32BE(0),hashes.length)
+   assert.equal(data.readUInt32BE(4),0)
+  }
+  if(type==='fcTL'||type==='fdAT')assert.equal(data.readUInt32BE(0),seq++)
+  if(type==='fcTL'){
+   assert.equal(data.readUInt32BE(4),size)
+   assert.equal(data.readUInt32BE(8),size)
+   assert.equal(data.readUInt16BE(24),0)
+   time+=data.readUInt16BE(20)/data.readUInt16BE(22)
+   controls++
+  }
+  if(type==='IDAT'||type==='fdAT'){
+   assert.equal(controls,frame+1)
+   assert.equal(type,frame===0?'IDAT':'fdAT')
+   const rows=inflateSync(data.subarray(frame===0?0:4))
+   assert.equal(rows.length,(stride+1)*size)
+   const image=Buffer.alloc(size*stride)
+   for(let y=0;y<size;y++){
+    const start=y*(stride+1)
+    assert.equal(rows[start],1)
+    for(let i=0;i<stride;i++){
+     const index=y*stride+i
+     image[index]=rows[start+1+i]+(i<4?0:image[index-4])
+    }
+   }
+   assert.equal(crc32(image),hashes[frame++])
+  }
+ }
+ assert.equal(at,buf.length)
+ assert.deepEqual(types.slice(0,3),['IHDR','acTL','fcTL'])
+ assert.equal(types.at(-1),'IEND')
+ assert.equal(frame,hashes.length)
+ assert.equal(controls,frame)
+ assert.ok(Math.abs(time-duration)<.03)
+}
+for(const [key,,duration] of clips.slice(1)){
+ const hashes=[]
+ for(const t of [0,duration]){
+  const pose=motion(key,t)
+  assert.ok(neutral.equals(Buffer.from(render(pose,true))),key+' must start and finish in the neutral pose')
+ }
+ const blob=await makeAnimation(size,duration,t=>{
+  const pose=motion(key,t)
+  assert.ok(Object.values(pose).every(Number.isFinite))
+  const image=Buffer.from(render(pose,true))
+  checkFrame(image,key+' @ '+t)
+  hashes.push(crc32(image))
+  return image
+ })
+ assert.equal(hashes.length,Math.round(duration*16))
+ assert.ok(new Set(hashes).size>hashes.length/2)
+ signatures.add(hashes.join(','))
+ checkFile(Buffer.from(await blob.arrayBuffer()),hashes,duration)
+ console.log(key,hashes.length,'frames OK,',blob.size,'bytes')
+}
+assert.equal(signatures.size,9)

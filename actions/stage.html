@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小泱 · 动作集</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--green:#006756;--ink:#193f38;--line:#d8e1d7;--panel:#fffefa;--soft:#667871}
+body{margin:0;background:#f3f5ef;color:var(--ink);font:15px/1.53 system-ui,'Microsoft Yahei',sans-serif}
+button,input{cursor:pointer;accent-color:var(--green);font:inherit}
+button{color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border:0;border-radius:11px;padding:7px 12px;background:none;white-space:nowrap;transition:background .15s,box-shadow .15s}
+button:hover{background:#e8f0ea}
+button[aria-pressed=true]{color:var(--green);background:#dcefe5;font-weight:650}
+button:focus-visible,input:focus-visible{outline:2px solid #129577;outline-offset:3px}
+button:disabled{opacity:.55;cursor:progress}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+h1,h2,p{margin:0}
+main{width:min(1150px,94vw,148vh);margin:auto;padding:clamp(16px,3.8vh,44px) 0}
+header,.brand,.tools,.heading,.bar,.export,.status,.switch{display:flex;align-items:center}
+header,.heading,.status,.export{justify-content:space-between}
+header{margin-bottom:20px;gap:10px}
+.brand{gap:14px}.brand>svg{width:48px;height:48px}
+h1{font:600 clamp(22px,2.1vw,30px)/1.26 Georgia,'Songti SC',SimSun,serif;letter-spacing:.085em}
+.brand small{font:600 10px/1.4 system-ui;letter-spacing:.19em;color:var(--green)}
+.tools{gap:10px;font-size:14px}
+.switch{background:#e6ebe2;border:1px solid #dfe6dc;padding:3px;border-radius:13px}
+.switch button{padding:5px 13px;min-height:32px}
+.switch [aria-pressed=true]{background:white;box-shadow:0 1px 5px #163c3118}
+section{display:grid;grid-template-columns:1.2fr 1fr;align-items:start;gap:clamp(14px,2vw,26px)}
+.viewer,aside{overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 24px #223a2908}
+.stage{aspect-ratio:1;position:relative;background:radial-gradient(closest-side at 50% 48%,#fff9e9 0,#eeeee1 75%,#e0eadf 140%)}
+.stage:before{content:'';position:absolute;inset:10%;border-radius:50%;border:1px solid #aeaa7859;box-shadow:0 0 0 8px #fff4,0 0 0 9px #b8b28540}
+#canvas{display:block;width:100%;height:100%;position:relative;touch-action:none;cursor:crosshair}
+#title,#loading{position:absolute;background:#fffef1e6;border:1px solid #fff9;border-radius:12px;padding:7px 12px;font-size:14px;left:15px;top:15px;pointer-events:none}
+#loading{top:45%;left:50%;transform:translateX(-50%)}
+#title b{font:14px ui-monospace,Consolas,monospace;color:#977134;margin-right:8px}
+.bar{gap:11px;padding:14px 17px}
+input[type=range]{width:100%;min-width:0;margin:0;height:22px;flex:1}
+#play{background:var(--green);color:white;width:41px;height:41px;border-radius:50%;padding:0}
+#play svg{fill:white;stroke-width:1}
+time,#rate{font:13px ui-monospace,Consolas,monospace;white-space:nowrap}
+#rate{border:1px solid var(--line);min-width:50px}
+aside{padding:clamp(16px,1.8vw,25px)}
+h2{font-size:19px;letter-spacing:.05em}
+.heading{margin-bottom:16px}
+#all{font-size:14px}
+#actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{flex-direction:column;background:#f4f4ed;padding:0 0 9px;overflow:hidden;gap:6px;border-radius:13px;font-size:14px;border:1px solid transparent;position:relative}
+.card:hover{background:#ecf0e5;border-color:#acc8bb}
+.card[aria-pressed=true]{border-color:#177865;box-shadow:inset 0 0 0 1px #177865}
+.card canvas{width:100%;height:auto;display:block;aspect-ratio:1.22;object-fit:cover}
+.card small{position:absolute;top:6px;left:6px;display:grid;place-items:center;width:20px;height:20px;background:#fffdf1e8;border-radius:7px;font:12px ui-monospace,Consolas,monospace}
+.card[aria-pressed=true] small{background:var(--green);color:white}
+.export{margin-top:19px;gap:10px;border-top:1px solid var(--line);padding-top:17px}
+.export button{font-size:14px;flex:1;border:1px solid #d1ded4;padding:10px 6px}
+#anim{background:var(--green);border-color:var(--green);color:#fff}
+#hint,.status{font-size:13px;color:var(--soft);line-height:1.7}
+#hint{margin-top:11px}
+.status{margin-top:15px;gap:18px}
+kbd{white-space:nowrap;font:12px system-ui;background:#fff9;border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+@media(min-width:861px) and (max-height:785px){main{width:min(94vw,132vh);padding:11px 0}header{margin-bottom:11px}aside{padding:15px}.bar{padding:9px 14px}.heading{margin-bottom:10px}#actions{gap:6px}.card{padding-bottom:6px;gap:3px}.card canvas{aspect-ratio:1.36}.export{margin-top:12px;padding-top:12px}.status{margin-top:10px}.brand>svg{width:43px;height:43px}#hint{margin-top:6px}}
+@media(max-width:860px){main{width:min(95vw,640px);padding:14px 0}section{grid-template-columns:1fr;gap:12px}aside{padding:15px}.bar{padding:10px 12px}.brand{gap:8px}.brand>svg{width:39px;height:39px}.brand small{display:none}.status span:last-child{display:none}header{margin-bottom:12px}.tools{gap:3px;font-size:13px}.switch button,#follow{padding:5px 9px}.card canvas{aspect-ratio:1.55}.heading{margin-bottom:10px}.viewer,aside{border-radius:16px}}
+@media(max-width:500px){.brand>svg{display:none}h1{font-size:18px}.tools{font-size:12px}.switch button,#follow{padding:5px 7px}.tools svg{display:none}.card{font-size:13px;padding-bottom:5px;gap:5px}.card small{top:3px;left:3px;width:16px;height:16px;font-size:10px}#actions{gap:6px}aside{padding:12px}.heading{margin-bottom:9px}#title{left:8px;top:8px;font-size:12px;padding:4px 8px}.bar{gap:6px}time,#rate{font-size:11px}.export{gap:6px}.export button{font-size:13px}.card canvas{aspect-ratio:1.28}}
+</style></head>
+<body>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="16" fill="#125846"/><circle cx="26" cy="26" r="18" stroke="#fddba1" fill="none" stroke-width="1.5"/><path d="M26 6Q28 24 46 26Q28 28 26 46Q24 28 6 26Q24 24 26 6" fill="#96e7c7" stroke="#fff4cc"/><path d="M26 10L26 26L12 26L22 22ZM26 42V26H42L30 30Z" fill="#fffbed"/></svg><div><small>XIAO YANG　 /　 MOTION</small><h1>小泱的动作集</h1></div></div>
+<div class="tools"><button id="follow" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3.3"/></svg>视线跟随</button><div class="switch"><button id="wide" aria-pressed="true">全身</button><button id="close" aria-pressed="false">近景</button></div></div>
+</header>
+<section>
+<div class="viewer">
+<div class="stage"><canvas id="canvas" width="640" height="640" aria-label="小泱动作预览"></canvas><div id="title"></div><div id="loading">正在载入画稿…</div></div>
+<div class="bar"><button id="play" aria-label="暂停"></button><input id="seek" aria-label="时间轴" type="range" min="0" max="2450" step="1" value="0"><time id="clock">0.00 / 2.45</time><button id="rate" title="切换播放速度">1×</button></div>
+</div>
+<aside>
+<div class="heading"><h2>选择动作</h2><button id="all" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 5H17A4 4 0 0 1 21 9V11M7 2L3 5L7 8M21 19H7A4 4 0 0 1 3 15V13M17 16L21 19L17 22"/></svg>全部连播</button></div>
+<div id="actions"></div>
+<div class="export"><button id="still"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12" r="4"/><path d="M9 5V3H15V5"/></svg>保存当前帧</button><button id="anim"><svg viewBox="0 0 24 24"><path d="M12 3V16M7 11L12 16L17 11M3 16V21H21V16"/></svg>导出透明动图</button></div>
+<p id="hint" aria-live="polite">动图会保存当前动作的完整一轮，包含透明背景。</p>
+</aside>
+</section>
+<div class="status"><span>点选一个动作即可循环播放。开启跟随后，在画面上移动鼠标或拖动手指。</span><span><kbd>1 – 9</kbd> 选动作　<kbd>空格</kbd> 暂停　<kbd>← →</kbd> 逐帧</span></div>
+</main>
+<script>
+/* INLINE */
+</script>
+</body></html>
