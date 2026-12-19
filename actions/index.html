@@ -456,9 +456,13 @@ function walkBeat(t){
  const travel=pass-trail
  const swing=fore-.89*back-.46*b(.83,1.09,1.46)
  const lookBack=b(2.36,2.71,3.25)
- const p={...rest,strideTime:t,facing,stride}
+ // Centre the front view before pushing up. Only release the neck
+ // after the skirt has settled, so the seated tilt returns at rest.
+ const level=h(.018,.285,.96,1.12)+h(2.42,2.60,4.935,5.195)
+ const bow=prep+.32*drive+.93*sit+.46*sink
+ const p={...rest,strideTime:t,facing,stride,level,bow}
  // She checks her footing, looks ahead, then notices the viewer before waving.
- p.x=-.59*b(.015,.23,.55)+.32*h(.43,.86,2.09,2.54)-.32*lookBack-.46*sink
+ p.x=-.16*b(.015,.23,.55)+.32*h(.72,1.02,2.09,2.54)-.32*lookBack+.11*sink
  p.y=.84*prep+.36*notice-.41*stride-.22*happy+.8*sit+.36*sink
  p.left=p.right=Math.max(b(.19,.32,.49),b(1.005,1.094,1.19),b(2.36,2.46,2.58),b(4.41,4.72,5.02))
  p.left=Math.max(p.left,.93*b(3.14,3.285,3.5))
@@ -471,15 +475,15 @@ function walkBeat(t){
  p.pupil=1+.09*reach+.12*lookBack
  // Pelvis rolls with the lifted knee. The ribcage inclines in the
  // opposite direction and the load-bearing shoulder compensates.
- p.hip=-3*prep+2*drive-4.1*pass+3.8*trail-1.2*land+3*greet-2.5*sit
- p.roll=5.6*prep+4*drive-2.6*reach+3.55*travel+1.25*facing+.9*land
-   -6.9*greet-1.95*waveArc+5.8*sit-3.4*sink+1.6*settle
- p.bendX=29*prep+17*drive+8*facing-5*travel+2*swing-9*recover
-   -19*greet-9*waveArc+37*sit-9*sink+6*settle
- p.compress=49*prep+7*drive-9*reach-3*land+5*pass+5*trail-12*happy+33*sit+35*sink-8*settle
- p.turn=10*prep+10*notice+2*travel-13*lookBack-7*greet+9*sit
- p.nod=22*prep-12*reach+5*land-6*(pass+trail)+4*stride-8*lookBack+10*happy+19*sit+11*sink-6*settle
- p.tilt=3.1*prep+4*drive-2.8*reach+6.6*facing+2.6*travel+1.8*land-5.7*greet+1.8*waveArc+3*sit-1.2*sink
+ p.hip=-.26*prep+.35*drive-4.1*pass+3.8*trail-1.2*land+3*greet-.34*sit
+ p.roll=.48*prep-.31*drive+.2*reach+3.55*travel+1.25*facing+.9*land
+   -6.9*greet-1.95*waveArc+.45*sit-.24*sink+.1*settle
+ p.bendX=2*prep-1.4*drive+8*facing-5*travel+2*swing-9*recover
+   -19*greet-9*waveArc+1.8*sit-.6*sink+.5*settle
+ p.compress=52*prep+16*drive-9*reach-3*land+5*pass+5*trail-12*happy+45*sit+34*sink-8*settle
+ p.turn=1.5*prep+10*notice*(1-level)+2*travel-13*lookBack-7*greet+1.8*sit+2.6*sink
+ p.nod=29*prep+7*drive-9*reach+5*land-6*(pass+trail)+4*stride-8*lookBack+10*happy+26*sit+13*sink-6*settle
+ p.tilt=.55*prep-.4*drive+.24*reach+6.6*facing*(1-level)+2.6*travel+1.8*land-5.7*greet+1.8*waveArc+.54*sit-.35*sink
  p.lift=3*prep-4*reach-2*land+2*stride-4*happy+7*sink
  p.shoulder=14*prep-7*drive+6*land-5*swing+13*greet-5*waveArc+9*sink
  p.tuck=h(.07,.55,4.37,5.065)
@@ -488,7 +492,7 @@ function walkBeat(t){
  p.hug=release
  p.book=h(.21,.82,4.14,4.95)
  p.fold=.65*h(.15,.80,3.98,5.015)+.35*p.book
- p.laptop=22*prep-13*reach-15*facing+9*travel-5*land+13*recover-9*greet+12*sit-9*sink
+ p.laptop=-23*prep-20*drive-8*reach-15*facing+9*travel-5*land+13*recover-9*greet-31*sit-16*sink
  p.release=release
  p.armArc=release?-17*release:0
  p.swingX=release*(110+7*swing)+14*waveArc+7*happy
@@ -498,7 +502,7 @@ function walkBeat(t){
  // Change drawings on head turns. The blink bridges the quarter
  // angle and the walking profile. The same timing works in reverse.
  p.view=t<.88||t>=2.62?0:t<1.005||t>=2.49?1:t<1.125||t>=2.365?2:3
- p.pivot=h(.84,1.20,2.28,2.65)
+ p.pivot=h(.93,1.19,2.28,2.65)
  p.wave=greet
  p.wrist=greet*5+19*waveArc
  return p
@@ -522,6 +526,8 @@ function walkPose(seconds,stay=false){
  p.bounce+=14*(catchUp-bob)
  p.lagY+=12*(catchUp-bob)
  p.lagX+=8*bump(t,1.24,1.57,1.83)-10*bump(t,1.88,2.16,2.48)
+ // The heavy curls trail the head as she leaves and regains her tilt.
+ p.tail+=damp*20*(p.level-late.level)
  p.tail+=6*bump(t,1.27,1.69,1.97)-7*bump(t,1.86,2.33,2.58)
  p.fan=damp*(.68*(early.armArc-p.armArc)+.65*(early.wrist-p.wrist))
  if(stay&&seconds>walk.stand){
@@ -666,16 +672,19 @@ function pushOff(t,a,b){
 }
 function stance(seconds,onDesk=false,close=false){
  const t=walkTime(seconds)
- const camera=onDesk?0:ramp(t,.04,.88)-ramp(t,4.26,5.2)
+ const camera=onDesk?0:.31*ramp(t,0,.29)+.69*ramp(t,.29,.95)-ramp(t,4.15,5.2)
  const rise=pushOff(t,.295,.955)-pushOff(t,4.12,4.89)
  const clock=seconds-walk.start
  const advance=ramp(clock,0,walk.advanceDuration)
  // Let the pelvis keep travelling over the supporting shoe, including
  // the double-support interval. Only the camera uses the window easing.
  const passing=ramp(t,.96,2.59)
- const settle=ramp(t,4.2,5.2)
+ // Pan before the knees extend, and back while she finishes the wave.
+ // Keep the frame centred on the planted feet during the actual lift.
+ const crop=ramp(t,0,.295)-ramp(t,3.18,3.995)
+ const settle=ramp(t,3.18,3.995)
  const s=1-.25*camera,distance=walk.distance*s
- const truck=onDesk?distance*advance:distance*(.38*camera+settle)
+ const truck=onDesk?distance*advance:distance*settle+92*crop+36*(1-s)
  const center=627-truck
  const ground=1248-44*camera
  const bend=hump(t,.04,.31,.52)+.62*hump(t,4.63,4.87,5.2)
@@ -686,8 +695,8 @@ function stance(seconds,onDesk=false,close=false){
  // Load the supporting leg just before toe-off. A short recoil runs
  // through the hips as she catches the weight of the book and waves.
  const wave=hump(t,2.53,3.04,3.67)+.45*hump(t,3.32,3.57,3.99)
- const balance=-26*bend+12*hump(t,.31,.57,.97)-12*push
-   +18*wave-58*hump(t,4.07,4.56,4.98)
+ const balance=-2*bend+1.5*hump(t,.31,.57,.97)-1.4*push
+   +18*wave-2.8*hump(t,4.07,4.56,4.98)
  const bodyX=center+distance*passing+s*balance
  const high=314*rise-8*bend+13*push+5*hump(t,4.92,5.035,5.18)+19*swingA+16*swingB-22*landA-18*landB
    +14*hump(t,2.55,2.89,3.22)-8*hump(t,3.02,3.27,3.49)+8*hump(t,3.26,3.5,3.96)
@@ -727,7 +736,7 @@ function stance(seconds,onDesk=false,close=false){
   const hipX=projectX(bodyX+s*(-36+side*(64-36*yaw)))
   const hipY=projectY(bodyY+1113*s)
   const brace=hump(t,.24,.53,.9)+hump(t,4.12,4.62,4.93)
-  const kneeX=ankleX+(hipX-ankleX)*.43+depth*(-5*side+14*yaw+62*drive+(near?0:16*air)+39*load+brace*(44+24*side))
+  const kneeX=ankleX+(hipX-ankleX)*.43+depth*(-5*side+14*yaw+62*drive+(near?0:16*air)+39*load+brace*(3+41*side))
   const shinLength=depth*(151-12*air)
   const kneeY=ankleY-Math.sqrt(Math.max((95*depth)**2,shinLength**2-(kneeX-ankleX)**2))
   const angle=Math.atan2(kneeX-ankleX,ankleY-kneeY)-Math.atan2(ku-u,v-kv)
@@ -1132,12 +1141,20 @@ function skeleton(p,w){
  // Stand the seated drawing upright about the waist. The bow and the
  // belt are offset in the illustration. Align their centres first,
  // then articulate the shoulder line and neck from the same spine.
- const pelvis=22*up,shoulders=-18*up+12*facing
+ const level=p.level||0,bow=p.bow||0
+ // In the seated art the brooch is at x=624, the belt at 578.
+ // Bring both to the midpoint of the planted ankles (x=591).
+ const pelvis=blend(22*up,13,level),shoulders=blend(-18*up+12*facing,-33,level)
  const neck=shoulders+dx+343*s*(1-.54*up)
- const nx=neck+44*(c-1),ny=dy+44*s+343*(1-c)
+ const nx=neck+44*(c-1)+9*level-4*bow,ny=dy+44*s+343*(1-c)
+ // Correct the painted cant about the midpoint of the eyes. Pitch
+ // towards the viewer is represented by foreshortening and a small
+ // approach to the camera. It must not move the face sideways.
+ const correction=15.0*radians*level
+ const rc=Math.cos(correction)/(1+.026*bow),rs=Math.sin(correction)/(1+.026*bow)
  const armX=shoulders+.78*dx+172*s,armY=.8*dy+170*s
  const book=(p.laptop*.13+.32*(p.roll||0)+.03*(p.lagY||0))*radians
- return {roll,hip,facing,up,pelvis,shoulders,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
+ return {roll,hip,facing,up,level,bow,rc,rs,pelvis,shoulders,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
   bx:231+38*facing+armX+.62*(p.lagX||0)+.24*p.laptop,
   by:898+.78*dy-162*s-p.laptop+.57*(p.lagY||0)-.5*p.shoulder,
   bc:Math.cos(book),bs:Math.sin(book)}
@@ -1150,7 +1167,9 @@ function bind(tx,ty,p,w,cloth,b){
   const u=tx-574,v=ty-1027
   tx+=hip*((b.hc-1)*u+b.hs*v);ty+=hip*((b.hc-1)*v-b.hs*u)
  }
- if(w&&ty>956&&cloth.drape>0)[tx,ty]=coatUV(tx,ty,cloth)
+ const shift=17*b.level*fade(1064,1202,ty)
+ if(w&&ty>956&&cloth.drape>0)[tx,ty]=coatUV(tx-shift,ty,cloth)
+ else tx-=shift
  const back=fade(252,454,Math.abs(tx-603))*fade(295,651,ty)
  const braid=fade(795,882,tx)*fade(1091,956,tx)*fade(385,578,ty)*fade(968,852,ty)
  const hair=fade(293,502,Math.abs(tx-610))*fade(372,685,ty)
@@ -1160,10 +1179,10 @@ function bind(tx,ty,p,w,cloth,b){
  const lock=fade(181,74,ty)*fade(425,517,tx)*fade(710,619,tx)
  const spine=fade(1035,726,ty)*(1-.42*back)
  const turn=b.roll*spine
- const line=blend(b.pelvis,b.shoulders,spine)*fade(1250,1064,ty)
+ const line=blend(b.pelvis,b.shoulders-3*b.bow,spine)*fade(1250,1064,ty)
  const side=tx-574-b.dx*spine-line,high=ty-1027-b.dy*spine
  const ca=Math.cos(turn),sa=Math.sin(turn)
- const bodyX=574+ca*side+sa*high,bodyY=1027+ca*high-sa*side
+ const bodyX=574+(ca*side+sa*high)*(1-.029*b.bow*chest),bodyY=1027+ca*high-sa*side
  const tilt=-(p.tilt+.26*(p.roll||0))*radians
  const c=Math.cos(tilt),s=Math.sin(tilt)
  const face=fade(285,172,Math.abs(tx-606-b.nx))*fade(668,548,ty-b.ny)*fade(245,400,ty-b.ny)
@@ -1172,8 +1191,13 @@ function bind(tx,ty,p,w,cloth,b){
  // One rigid coordinate frame covers both eyes, cheeks and chin.
  // Give the outer curls parallax without compressing the far eye.
  const jaw=fade(354,237,Math.abs(vx))*fade(132,353,ty)
- const faceDepth=b.facing*(9+19*jaw)
- const headX=621+c*(vx-faceDepth)-s*vy,headY=670+s*(vx-faceDepth)+c*vy
+ const faceDepth=b.facing*(9+19*jaw)*(1-b.level)
+ const px=621+c*(vx-faceDepth)-s*vy-615,py=670+s*(vx-faceDepth)+c*vy-495
+ // Rigid in the face. Let the crown turn with it, but progressively
+ // leave the hanging braid, outer curls and collar free of the roll.
+ const follow=fade(773,562,ty-b.ny)*fade(641,258,Math.abs(px))
+ const headX=615+px+follow*((b.rc-1)*px+b.rs*py)
+ const headY=495+py+follow*((b.rc-1)*py-b.rs*px+6*b.bow)
  const curl=fade(945,795,ty)*hair
  const swing=22*b.facing*curl+p.tail*(curl*.87+braid*1.25+lock)+(p.lagX||0)*(-.63*curl+.18*braid)
  const x=blend(bodyX,headX,skull)+swing
@@ -1186,8 +1210,8 @@ function arm(p,b){
  const a=(p.wave*39+p.cover*(-7)+p.tap*1.5+arc+p.slide*11)*radians,c=Math.cos(a),s=Math.sin(a)
  const tilt=(p.tilt+.26*(p.roll||0))*radians
  const hold=(1-p.wave)*(1-p.cover)*(1-(p.release||0))
- const dx=49*p.wave-87*p.cover+hold*(p.turn*.78+76*tilt+p.tap*8)
- const dy=-93*p.wave-3*p.cover+hold*(p.nod*.74+114*tilt+p.tap*8)+p.lift-p.shoulder*.44
+ const dx=49*p.wave-87*p.cover+hold*(p.turn*.78+76*tilt+p.tap*8-18*b.level)
+ const dy=-93*p.wave-3*p.cover+hold*(p.nod*.74+114*tilt+p.tap*8+32*b.level)+p.lift-p.shoulder*.44
  const ex=788+dx+31*b.up+p.slide*12-24*p.curl+blend(b.armX,b.nx,hold)+(p.swingX||0)
  const ey=946+dy+p.slide*106-77*p.curl*hold+blend(b.armY,b.ny,hold)+(p.swingY||0)
  const wx=ex-20*c+170*s,wy=ey-20*s-170*c
@@ -1274,7 +1298,7 @@ function device(p,b){
  const lap=p.lap,tuck=p.tuck,loose=p.loose,book=p.book||0,hug=p.hug||0
  const tilt=Math.atan2(b.bs,b.bc)*(1-lap)-.105*tuck-.074*b.facing-.15*hug
  const c=Math.cos(tilt),s=Math.sin(tilt)
- const x=blend(b.bx-8+156*tuck+266*hug,524,lap)
+ const x=blend(b.bx-8+156*tuck+266*hug+14*b.level*hug,524,lap)
  const y=blend(b.by-22-12*tuck+84*book+4*hug,1120,lap)
  const width=241+93*lap+51*tuck-23*b.facing-12*hug,rise=32-24*lap-10*tuck
  const X=width*c-rise*s,Y=width*s+rise*c
@@ -1288,7 +1312,7 @@ function device(p,b){
  // Foreshorten the forearm while the palm turns over the left corner.
  const reach=fade(.15,.95,loose)
  const forearm=.95-.74*reach,elbow=305-10*reach
- const angle=tilt+.55*tuck+.32*b.up-.16*lap-.28*hug
+ const angle=tilt+.55*tuck+.32*b.up-.16*lap-.46*hug
  const hx=x-6-47*tuck-42*hug-105*lap-36*loose,hy=y+22-11*lap
  const brace=Math.atan2(hy-989,hx-elbow)
  const span=Math.max(130,Math.hypot(hx-elbow,hy-989))
@@ -1417,13 +1441,15 @@ function turnBind(x,y,p,c,b,view){
  const waist=fade(892,1065,y),skull=fade(782,594,y)
  const side=view.angle
  const turn=p.pivot-side
- const drive=b.dx*.55+34*turn
+ const front=b.level*(1-side)
+ const drive=b.dx*.55+34*turn-20*front
  const roll=b.roll*.9
  const collarX=600+drive+356*Math.sin(roll)
  const collarY=664+.76*b.dy+356*(1-Math.cos(roll))
  const chestX=x-600-drive,chestY=y-1020-.76*b.dy
- const headAngle=(p.tilt-6.6*side)*radians*.83+.24*roll
- const hx=x-collarX-76*turn,hy=y-collarY-.83*p.nod-p.lift
+ const adjust=front*.186*fade(537,217,Math.abs(x-600))
+ const headAngle=(p.tilt-6.6*side)*radians*.83+.24*roll+adjust
+ const hx=x-collarX-76*turn+176*Math.sin(adjust),hy=y-collarY-.83*p.nod-p.lift+16*front
  const cx=chestX*Math.cos(roll)+chestY*Math.sin(roll)
  const cy=chestY*Math.cos(roll)-chestX*Math.sin(roll)+356
  const dx=x-600,dy=y-1020
@@ -1433,8 +1459,11 @@ function turnBind(x,y,p,c,b,view){
  v=blend(v,hy*Math.cos(headAngle)-hx*Math.sin(headAngle),skull)
  // The two hands and closed computer share one local frame. Sleeves take
  // up the difference between the moving wrists and the shoulder line.
+ // Register the front drawing at the belt and brooch independently.
+ // The belt in this cel is 15 texture pixels right of the neck.
+ u+=front*(29*fade(758,1036,y)-6*fade(573,713,y)*fade(810,729,y))
  const hold=fade(343,456,x)*fade(963,881,x)*fade(668,806,y)*fade(1076,945,y)
- u+=hold*(.58*p.lagX-86*turn+21*(1-side)+8*(1-p.hug))
+ u+=hold*(.58*p.lagX-86*turn+24*(1-side)+8*(1-p.hug))
  v+=hold*(.74*p.laptop-.52*p.lagY+14*side+39*(1-p.tuck))
  const fringe=fade(347,66,x)*side
  const tips=fade(458,73,x)*fade(282,785,y)
@@ -1489,7 +1518,7 @@ function makePlayer(art,width,view=cameras.stage){
     else sample(sheet,sx,sy,col)
     if(w&&!cel){
      const u=tx-574,v=ty-1027
-     drawSkirt(cloth,574+b.hc*u+b.hs*v,1027+b.hc*v-b.hs*u,sx,sy,art,sample,col,temp)
+     drawSkirt(cloth,574+b.hc*u+b.hs*v-17*b.level,1027+b.hc*v-b.hs*u,sx,sy,art,sample,col,temp)
     }
     let alpha=fade(1,248,col[3])
     if(w){

@@ -150,11 +150,51 @@ function transfer(start,end,direction){
 assert.ok(transfer(0,walk.start,'up')>.55)
 assert.ok(transfer(walk.stand,walk.cycle,'down')>.7)
 const seated=stance(0,true),lean=stance(.38,true)
-assert.ok(lean.rise===0 && lean.y>seated.y+4 && walkPose(.38).bendX>20,'missing anticipation')
+const gather=walkPose(.38)
+assert.ok(lean.rise===0 && lean.y>seated.y+4 && gather.bow>.9 && gather.nod>24 && gather.compress>40,'missing forward anticipation')
 for(const t of [.78,5.43]){
  const w=stance(t,true),leg=w.feet[0]
  assert.ok(leg.kneeX-leg.x>25 && w.rise>.2 && w.rise<.6,'knee did not bend at '+t)
- if(t>walk.stand)assert.ok(w.x<seated.x-40 && walkPose(t).bendX>25,'pelvis did not move back')
+ assert.ok(w.feet[1].kneeX<w.feet[1].x-23,'both knees leaned to the same side')
+ if(t>walk.stand)assert.ok(walkPose(t).bow>.85 && walkPose(t).compress>35,'missing forward hinge before sitting')
+}
+// The two cameras can have different framing but neither should pan
+// during the vertical weight transfer. Test the waist against the
+// actual ankle midpoint, also when the eyes are shut.
+for(const desk of [true,false])for(const [a,b] of [[.42,1.345],[4.70,5.93]]){
+ const mid=w=>(w.feet[0].x+w.feet[1].x)/2
+ const base=mid(stance(a,desk))
+ for(let i=0;i<=(b-a)*120;i++){
+  const t=a+i/120,p=walkPose(t),w=stance(t,desk)
+  assert.ok(Math.abs(mid(w)-base)<.01,'camera drift at '+t)
+  assert.ok(Math.abs((w.x-mid(w))/w.scale-36)<4,'pelvis missed ankle midpoint at '+t)
+  assert.ok(p.level>.99 && Math.abs(p.bendX)<4 && Math.abs(p.roll)<1,'lateral bend at '+t)
+ }
+}
+// Measure both green irises on the actual unmirrored desktop render.
+const side=420,deskPlayer=createRenderer(side,'desk'),pitch=1780/side
+function eyeCentres(t){
+ const w=stance(t,true),p=walkPose(t),img=deskPlayer.render({...p,onDesk:true},true)
+ const centre=(w.feet[0].x+w.feet[1].x)/2
+ const sockets=[[0,0,0],[0,0,0]]
+ for(let j=0;j<side;j++){
+  const y=(j+.5)*pitch-458-w.y
+  if(y<402||y>645)continue
+  for(let i=0;i<side;i++){
+   const x=(i+.5)*pitch-263-centre
+   if(Math.abs(x)>189||Math.abs(x)<22)continue
+   const k=4*(j*side+i),r=img[k],g=img[k+1],b=img[k+2]
+   if(g-r<26||g<b||g<72||img[k+3]<205)continue
+   const a=sockets[+(x>0)]
+   a[0]+=x;a[1]+=y;a[2]++
+  }
+ }
+ return sockets.map(([x,y,n])=>[x/n,y/n,n])
+}
+for(const t of [.65,.78,.96,1.12,1.23,1.26,1.33,4.7,4.94,5.15,5.33,5.91,6]){
+ const [[l,y,n],[r,v,m]]=eyeCentres(t)
+ assert.ok(n>90 && m>90 && r-l>174,'missing iris at '+t)
+ assert.ok(Math.abs((r+l)/2)<12 && Math.abs(y-v)<10,'off-axis face at '+t)
 }
 // Seated support, waistband pin, clearance and local lift over a raised knee.
 assert.equal(clothAt(0).drop,0)
@@ -180,7 +220,12 @@ for(const t of passing){
  assert.ok(Math.abs(hemAt(clothAt(t+.34),650)-settledCloth.drop)<5,'excessive rebound')
 }
 assert.ok(Math.abs(hemAt(clothAt(walk.start+walk.advanceDuration+.4),650)-settledCloth.drop)<2)
-for(const [a,b] of [[.44,.95],[2.04,2.66],[3.5,3.74],[5.43,5.86]]){
+for(const [a,b] of [[.44,.95],[5.43,5.86]]){
+ const first=walkPose(a),last=walkPose(b)
+ assert.ok(Math.abs(first.nod-last.nod)>7,'no change of pitch '+a)
+ assert.ok(Math.abs(first.lagY)+Math.abs(last.lagY)>15,'missing vertical follow through '+a)
+}
+for(const [a,b] of [[2.04,2.66],[3.5,3.74]]){
  const first=walkPose(a),last=walkPose(b)
  assert.ok(Math.abs(first.roll-last.roll)>2,'rib cage held still '+a)
  assert.ok(Math.abs(first.lagX)+Math.abs(last.lagX)>2,'missing follow through '+a)
@@ -194,7 +239,7 @@ assert.ok(walkPose(3.78).wave>.97&&walkPose(3.78).left>.85)
 assert.equal(walkPose(walk.stand).armArc,0)
 // An animated channel that the renderer ignores still passes pose tests.
 // Isolate each one and require a visible change, excluding transparent RGB.
-for(const [pose,keys] of [[motion('nap',0),['lap','fold','loose']],[droop,['slide']],[walkPose(passing[0]),['tuck','view','hip','roll']]]){
+for(const [pose,keys] of [[motion('nap',0),['lap','fold','loose']],[droop,['slide']],[walkPose(.78),['level','bow']],[walkPose(passing[0]),['tuck','view','hip','roll']]]){
  const frame=Buffer.from(render(pose,true))
  for(const key of keys){
   const other=render({...pose,[key]:0},true)

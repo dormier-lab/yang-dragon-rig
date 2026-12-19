@@ -89,9 +89,13 @@ function walkBeat(t){
  const travel=pass-trail
  const swing=fore-.89*back-.46*b(.83,1.09,1.46)
  const lookBack=b(2.36,2.71,3.25)
- const p={...rest,strideTime:t,facing,stride}
+ // Centre the front view before pushing up. Only release the neck
+ // after the skirt has settled, so the seated tilt returns at rest.
+ const level=h(.018,.285,.96,1.12)+h(2.42,2.60,4.935,5.195)
+ const bow=prep+.32*drive+.93*sit+.46*sink
+ const p={...rest,strideTime:t,facing,stride,level,bow}
  // She checks her footing, looks ahead, then notices the viewer before waving.
- p.x=-.59*b(.015,.23,.55)+.32*h(.43,.86,2.09,2.54)-.32*lookBack-.46*sink
+ p.x=-.16*b(.015,.23,.55)+.32*h(.72,1.02,2.09,2.54)-.32*lookBack+.11*sink
  p.y=.84*prep+.36*notice-.41*stride-.22*happy+.8*sit+.36*sink
  p.left=p.right=Math.max(b(.19,.32,.49),b(1.005,1.094,1.19),b(2.36,2.46,2.58),b(4.41,4.72,5.02))
  p.left=Math.max(p.left,.93*b(3.14,3.285,3.5))
@@ -104,15 +108,15 @@ function walkBeat(t){
  p.pupil=1+.09*reach+.12*lookBack
  // Pelvis rolls with the lifted knee. The ribcage inclines in the
  // opposite direction and the load-bearing shoulder compensates.
- p.hip=-3*prep+2*drive-4.1*pass+3.8*trail-1.2*land+3*greet-2.5*sit
- p.roll=5.6*prep+4*drive-2.6*reach+3.55*travel+1.25*facing+.9*land
-   -6.9*greet-1.95*waveArc+5.8*sit-3.4*sink+1.6*settle
- p.bendX=29*prep+17*drive+8*facing-5*travel+2*swing-9*recover
-   -19*greet-9*waveArc+37*sit-9*sink+6*settle
- p.compress=49*prep+7*drive-9*reach-3*land+5*pass+5*trail-12*happy+33*sit+35*sink-8*settle
- p.turn=10*prep+10*notice+2*travel-13*lookBack-7*greet+9*sit
- p.nod=22*prep-12*reach+5*land-6*(pass+trail)+4*stride-8*lookBack+10*happy+19*sit+11*sink-6*settle
- p.tilt=3.1*prep+4*drive-2.8*reach+6.6*facing+2.6*travel+1.8*land-5.7*greet+1.8*waveArc+3*sit-1.2*sink
+ p.hip=-.26*prep+.35*drive-4.1*pass+3.8*trail-1.2*land+3*greet-.34*sit
+ p.roll=.48*prep-.31*drive+.2*reach+3.55*travel+1.25*facing+.9*land
+   -6.9*greet-1.95*waveArc+.45*sit-.24*sink+.1*settle
+ p.bendX=2*prep-1.4*drive+8*facing-5*travel+2*swing-9*recover
+   -19*greet-9*waveArc+1.8*sit-.6*sink+.5*settle
+ p.compress=52*prep+16*drive-9*reach-3*land+5*pass+5*trail-12*happy+45*sit+34*sink-8*settle
+ p.turn=1.5*prep+10*notice*(1-level)+2*travel-13*lookBack-7*greet+1.8*sit+2.6*sink
+ p.nod=29*prep+7*drive-9*reach+5*land-6*(pass+trail)+4*stride-8*lookBack+10*happy+26*sit+13*sink-6*settle
+ p.tilt=.55*prep-.4*drive+.24*reach+6.6*facing*(1-level)+2.6*travel+1.8*land-5.7*greet+1.8*waveArc+.54*sit-.35*sink
  p.lift=3*prep-4*reach-2*land+2*stride-4*happy+7*sink
  p.shoulder=14*prep-7*drive+6*land-5*swing+13*greet-5*waveArc+9*sink
  p.tuck=h(.07,.55,4.37,5.065)
@@ -121,7 +125,7 @@ function walkBeat(t){
  p.hug=release
  p.book=h(.21,.82,4.14,4.95)
  p.fold=.65*h(.15,.80,3.98,5.015)+.35*p.book
- p.laptop=22*prep-13*reach-15*facing+9*travel-5*land+13*recover-9*greet+12*sit-9*sink
+ p.laptop=-23*prep-20*drive-8*reach-15*facing+9*travel-5*land+13*recover-9*greet-31*sit-16*sink
  p.release=release
  p.armArc=release?-17*release:0
  p.swingX=release*(110+7*swing)+14*waveArc+7*happy
@@ -131,7 +135,7 @@ function walkBeat(t){
  // Change drawings on head turns. The blink bridges the quarter
  // angle and the walking profile. The same timing works in reverse.
  p.view=t<.88||t>=2.62?0:t<1.005||t>=2.49?1:t<1.125||t>=2.365?2:3
- p.pivot=h(.84,1.20,2.28,2.65)
+ p.pivot=h(.93,1.19,2.28,2.65)
  p.wave=greet
  p.wrist=greet*5+19*waveArc
  return p
@@ -155,6 +159,8 @@ export function walkPose(seconds,stay=false){
  p.bounce+=14*(catchUp-bob)
  p.lagY+=12*(catchUp-bob)
  p.lagX+=8*bump(t,1.24,1.57,1.83)-10*bump(t,1.88,2.16,2.48)
+ // The heavy curls trail the head as she leaves and regains her tilt.
+ p.tail+=damp*20*(p.level-late.level)
  p.tail+=6*bump(t,1.27,1.69,1.97)-7*bump(t,1.86,2.33,2.58)
  p.fan=damp*(.68*(early.armArc-p.armArc)+.65*(early.wrist-p.wrist))
  if(stay&&seconds>walk.stand){

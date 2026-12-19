@@ -175,12 +175,20 @@ function skeleton(p,w){
  // Stand the seated drawing upright about the waist. The bow and the
  // belt are offset in the illustration. Align their centres first,
  // then articulate the shoulder line and neck from the same spine.
- const pelvis=22*up,shoulders=-18*up+12*facing
+ const level=p.level||0,bow=p.bow||0
+ // In the seated art the brooch is at x=624, the belt at 578.
+ // Bring both to the midpoint of the planted ankles (x=591).
+ const pelvis=blend(22*up,13,level),shoulders=blend(-18*up+12*facing,-33,level)
  const neck=shoulders+dx+343*s*(1-.54*up)
- const nx=neck+44*(c-1),ny=dy+44*s+343*(1-c)
+ const nx=neck+44*(c-1)+9*level-4*bow,ny=dy+44*s+343*(1-c)
+ // Correct the painted cant about the midpoint of the eyes. Pitch
+ // towards the viewer is represented by foreshortening and a small
+ // approach to the camera. It must not move the face sideways.
+ const correction=15.0*radians*level
+ const rc=Math.cos(correction)/(1+.026*bow),rs=Math.sin(correction)/(1+.026*bow)
  const armX=shoulders+.78*dx+172*s,armY=.8*dy+170*s
  const book=(p.laptop*.13+.32*(p.roll||0)+.03*(p.lagY||0))*radians
- return {roll,hip,facing,up,pelvis,shoulders,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
+ return {roll,hip,facing,up,level,bow,rc,rs,pelvis,shoulders,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
   bx:231+38*facing+armX+.62*(p.lagX||0)+.24*p.laptop,
   by:898+.78*dy-162*s-p.laptop+.57*(p.lagY||0)-.5*p.shoulder,
   bc:Math.cos(book),bs:Math.sin(book)}
@@ -193,7 +201,9 @@ function bind(tx,ty,p,w,cloth,b){
   const u=tx-574,v=ty-1027
   tx+=hip*((b.hc-1)*u+b.hs*v);ty+=hip*((b.hc-1)*v-b.hs*u)
  }
- if(w&&ty>956&&cloth.drape>0)[tx,ty]=coatUV(tx,ty,cloth)
+ const shift=17*b.level*fade(1064,1202,ty)
+ if(w&&ty>956&&cloth.drape>0)[tx,ty]=coatUV(tx-shift,ty,cloth)
+ else tx-=shift
  const back=fade(252,454,Math.abs(tx-603))*fade(295,651,ty)
  const braid=fade(795,882,tx)*fade(1091,956,tx)*fade(385,578,ty)*fade(968,852,ty)
  const hair=fade(293,502,Math.abs(tx-610))*fade(372,685,ty)
@@ -203,10 +213,10 @@ function bind(tx,ty,p,w,cloth,b){
  const lock=fade(181,74,ty)*fade(425,517,tx)*fade(710,619,tx)
  const spine=fade(1035,726,ty)*(1-.42*back)
  const turn=b.roll*spine
- const line=blend(b.pelvis,b.shoulders,spine)*fade(1250,1064,ty)
+ const line=blend(b.pelvis,b.shoulders-3*b.bow,spine)*fade(1250,1064,ty)
  const side=tx-574-b.dx*spine-line,high=ty-1027-b.dy*spine
  const ca=Math.cos(turn),sa=Math.sin(turn)
- const bodyX=574+ca*side+sa*high,bodyY=1027+ca*high-sa*side
+ const bodyX=574+(ca*side+sa*high)*(1-.029*b.bow*chest),bodyY=1027+ca*high-sa*side
  const tilt=-(p.tilt+.26*(p.roll||0))*radians
  const c=Math.cos(tilt),s=Math.sin(tilt)
  const face=fade(285,172,Math.abs(tx-606-b.nx))*fade(668,548,ty-b.ny)*fade(245,400,ty-b.ny)
@@ -215,8 +225,13 @@ function bind(tx,ty,p,w,cloth,b){
  // One rigid coordinate frame covers both eyes, cheeks and chin.
  // Give the outer curls parallax without compressing the far eye.
  const jaw=fade(354,237,Math.abs(vx))*fade(132,353,ty)
- const faceDepth=b.facing*(9+19*jaw)
- const headX=621+c*(vx-faceDepth)-s*vy,headY=670+s*(vx-faceDepth)+c*vy
+ const faceDepth=b.facing*(9+19*jaw)*(1-b.level)
+ const px=621+c*(vx-faceDepth)-s*vy-615,py=670+s*(vx-faceDepth)+c*vy-495
+ // Rigid in the face. Let the crown turn with it, but progressively
+ // leave the hanging braid, outer curls and collar free of the roll.
+ const follow=fade(773,562,ty-b.ny)*fade(641,258,Math.abs(px))
+ const headX=615+px+follow*((b.rc-1)*px+b.rs*py)
+ const headY=495+py+follow*((b.rc-1)*py-b.rs*px+6*b.bow)
  const curl=fade(945,795,ty)*hair
  const swing=22*b.facing*curl+p.tail*(curl*.87+braid*1.25+lock)+(p.lagX||0)*(-.63*curl+.18*braid)
  const x=blend(bodyX,headX,skull)+swing
@@ -229,8 +244,8 @@ function arm(p,b){
  const a=(p.wave*39+p.cover*(-7)+p.tap*1.5+arc+p.slide*11)*radians,c=Math.cos(a),s=Math.sin(a)
  const tilt=(p.tilt+.26*(p.roll||0))*radians
  const hold=(1-p.wave)*(1-p.cover)*(1-(p.release||0))
- const dx=49*p.wave-87*p.cover+hold*(p.turn*.78+76*tilt+p.tap*8)
- const dy=-93*p.wave-3*p.cover+hold*(p.nod*.74+114*tilt+p.tap*8)+p.lift-p.shoulder*.44
+ const dx=49*p.wave-87*p.cover+hold*(p.turn*.78+76*tilt+p.tap*8-18*b.level)
+ const dy=-93*p.wave-3*p.cover+hold*(p.nod*.74+114*tilt+p.tap*8+32*b.level)+p.lift-p.shoulder*.44
  const ex=788+dx+31*b.up+p.slide*12-24*p.curl+blend(b.armX,b.nx,hold)+(p.swingX||0)
  const ey=946+dy+p.slide*106-77*p.curl*hold+blend(b.armY,b.ny,hold)+(p.swingY||0)
  const wx=ex-20*c+170*s,wy=ey-20*s-170*c
@@ -317,7 +332,7 @@ function device(p,b){
  const lap=p.lap,tuck=p.tuck,loose=p.loose,book=p.book||0,hug=p.hug||0
  const tilt=Math.atan2(b.bs,b.bc)*(1-lap)-.105*tuck-.074*b.facing-.15*hug
  const c=Math.cos(tilt),s=Math.sin(tilt)
- const x=blend(b.bx-8+156*tuck+266*hug,524,lap)
+ const x=blend(b.bx-8+156*tuck+266*hug+14*b.level*hug,524,lap)
  const y=blend(b.by-22-12*tuck+84*book+4*hug,1120,lap)
  const width=241+93*lap+51*tuck-23*b.facing-12*hug,rise=32-24*lap-10*tuck
  const X=width*c-rise*s,Y=width*s+rise*c
@@ -331,7 +346,7 @@ function device(p,b){
  // Foreshorten the forearm while the palm turns over the left corner.
  const reach=fade(.15,.95,loose)
  const forearm=.95-.74*reach,elbow=305-10*reach
- const angle=tilt+.55*tuck+.32*b.up-.16*lap-.28*hug
+ const angle=tilt+.55*tuck+.32*b.up-.16*lap-.46*hug
  const hx=x-6-47*tuck-42*hug-105*lap-36*loose,hy=y+22-11*lap
  const brace=Math.atan2(hy-989,hx-elbow)
  const span=Math.max(130,Math.hypot(hx-elbow,hy-989))
@@ -460,13 +475,15 @@ function turnBind(x,y,p,c,b,view){
  const waist=fade(892,1065,y),skull=fade(782,594,y)
  const side=view.angle
  const turn=p.pivot-side
- const drive=b.dx*.55+34*turn
+ const front=b.level*(1-side)
+ const drive=b.dx*.55+34*turn-20*front
  const roll=b.roll*.9
  const collarX=600+drive+356*Math.sin(roll)
  const collarY=664+.76*b.dy+356*(1-Math.cos(roll))
  const chestX=x-600-drive,chestY=y-1020-.76*b.dy
- const headAngle=(p.tilt-6.6*side)*radians*.83+.24*roll
- const hx=x-collarX-76*turn,hy=y-collarY-.83*p.nod-p.lift
+ const adjust=front*.186*fade(537,217,Math.abs(x-600))
+ const headAngle=(p.tilt-6.6*side)*radians*.83+.24*roll+adjust
+ const hx=x-collarX-76*turn+176*Math.sin(adjust),hy=y-collarY-.83*p.nod-p.lift+16*front
  const cx=chestX*Math.cos(roll)+chestY*Math.sin(roll)
  const cy=chestY*Math.cos(roll)-chestX*Math.sin(roll)+356
  const dx=x-600,dy=y-1020
@@ -476,8 +493,11 @@ function turnBind(x,y,p,c,b,view){
  v=blend(v,hy*Math.cos(headAngle)-hx*Math.sin(headAngle),skull)
  // The two hands and closed computer share one local frame. Sleeves take
  // up the difference between the moving wrists and the shoulder line.
+ // Register the front drawing at the belt and brooch independently.
+ // The belt in this cel is 15 texture pixels right of the neck.
+ u+=front*(29*fade(758,1036,y)-6*fade(573,713,y)*fade(810,729,y))
  const hold=fade(343,456,x)*fade(963,881,x)*fade(668,806,y)*fade(1076,945,y)
- u+=hold*(.58*p.lagX-86*turn+21*(1-side)+8*(1-p.hug))
+ u+=hold*(.58*p.lagX-86*turn+24*(1-side)+8*(1-p.hug))
  v+=hold*(.74*p.laptop-.52*p.lagY+14*side+39*(1-p.tuck))
  const fringe=fade(347,66,x)*side
  const tips=fade(458,73,x)*fade(282,785,y)
@@ -532,7 +552,7 @@ export function makePlayer(art,width,view=cameras.stage){
     else sample(sheet,sx,sy,col)
     if(w&&!cel){
      const u=tx-574,v=ty-1027
-     drawSkirt(cloth,574+b.hc*u+b.hs*v,1027+b.hc*v-b.hs*u,sx,sy,art,sample,col,temp)
+     drawSkirt(cloth,574+b.hc*u+b.hs*v-17*b.level,1027+b.hc*v-b.hs*u,sx,sy,art,sample,col,temp)
     }
     let alpha=fade(1,248,col[3])
     if(w){

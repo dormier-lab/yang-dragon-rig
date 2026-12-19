@@ -10,7 +10,9 @@
 
 动作全长 6.4 秒。她先合上电脑，前倾、蹬地起身。双手抱稳电脑后，她侧身走两步，再转回正面，腾出一只手打招呼。挥完手，她屈膝往后坐，裙摆重新铺开。预览图首尾另停留 0.83 秒。星空是预览背景。桌宠窗口本身是透明的，走完后留在新位置。GIF 每次重播时回到起点。
 
-[同速对照两版步态](walk-pair.gif)。左边是[上一版](https://github.com/dormier-lab/yang-dragon-rig/commit/883b51f3d351fdb62cb66bf74b45f5fa4c55f123)，右边是当前版。可以对照转身、跨步和回头。新版用了[正面和转身画稿](../actions/textures/turn.png)以及[行走侧身画稿](../actions/textures/profile.png)。迈步时双手和电脑一起随肩膀转动，头发和披风稍后扬起。切换画稿时脚的位置保持连续。慢放仍能看出袖褶和头发轮廓的变化。
+[半速对照起身和坐下](stand-pair.gif)。左边是[调整前的版本](https://github.com/dormier-lab/yang-dragon-rig/commit/551a00e03f1b00eedc96dda4777d9f8b1f67260d)，右边是当前版。先看眼睛、领结、腰扣和两脚的中点。小泱先摆正头，再低头压肩、屈膝发力。坐下时先屈膝，等裙摆铺开后才恢复原画里的歪头。对照中间略去迈步和挥手。
+
+[同速对照两版步态](walk-pair.gif)。左边是[早期正面步态](https://github.com/dormier-lab/yang-dragon-rig/commit/883b51f3d351fdb62cb66bf74b45f5fa4c55f123)，右边是当前版。可以对照转身、跨步和回头。新版用了[正面和转身画稿](../actions/textures/turn.png)以及[行走侧身画稿](../actions/textures/profile.png)。迈步时双手和电脑一起随肩膀转动，头发和披风稍后扬起。切换画稿时脚的位置保持连续。慢放仍能看出袖褶和头发轮廓的变化。
 
 [看小泱入睡和醒来](../actions/settle.gif)。她把电脑放到腿上，合盖后松手。打盹时手指会沿着脸颊下滑，惊醒时头先抬起，手慢一点跟上。
 
@@ -52,7 +54,7 @@ Start-Yang.cmd
 - `Yang.exe --self-test` 不显示窗口，逐帧解压检查像素及步距，成功时退出码为 0。用命令提示符执行 `start "" /wait ".\Yang.exe" --self-test` 后查看 `echo %errorlevel%`。
 - `pet/dist/` 为本机构建目录。便携包内的 `pet/dist/Yang.pak` 已经渲染好，源码构建时会重新生成。压缩算法可以产生不同的文件字节。
 
-全身和近景预览图由 `node pet/preview.mjs` 和 `node pet/preview.mjs --detail` 生成。重建 GIF 前先在仓库根目录运行 `npm ci`。对照图取两版步行预览的第 31 至 81 帧（从 0 开始），保留原始比例和帧序，在首尾稍作停留。
+全身和近景预览图由 `node pet/preview.mjs` 和 `node pet/preview.mjs --detail` 生成。重建 GIF 前先在仓库根目录运行 `npm ci`。步态对照取第 31 至 81 帧，起坐对照取第 0 至 34 帧和第 104 至 153 帧（从 0 开始）。对照图保留原始比例和帧序，在段落之间稍作停留。
 
 ## Windows 实机检查清单
 

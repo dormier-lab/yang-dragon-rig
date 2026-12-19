@@ -31,16 +31,19 @@ function pushOff(t,a,b){
 }
 export function stance(seconds,onDesk=false,close=false){
  const t=walkTime(seconds)
- const camera=onDesk?0:ramp(t,.04,.88)-ramp(t,4.26,5.2)
+ const camera=onDesk?0:.31*ramp(t,0,.29)+.69*ramp(t,.29,.95)-ramp(t,4.15,5.2)
  const rise=pushOff(t,.295,.955)-pushOff(t,4.12,4.89)
  const clock=seconds-walk.start
  const advance=ramp(clock,0,walk.advanceDuration)
  // Let the pelvis keep travelling over the supporting shoe, including
  // the double-support interval. Only the camera uses the window easing.
  const passing=ramp(t,.96,2.59)
- const settle=ramp(t,4.2,5.2)
+ // Pan before the knees extend, and back while she finishes the wave.
+ // Keep the frame centred on the planted feet during the actual lift.
+ const crop=ramp(t,0,.295)-ramp(t,3.18,3.995)
+ const settle=ramp(t,3.18,3.995)
  const s=1-.25*camera,distance=walk.distance*s
- const truck=onDesk?distance*advance:distance*(.38*camera+settle)
+ const truck=onDesk?distance*advance:distance*settle+92*crop+36*(1-s)
  const center=627-truck
  const ground=1248-44*camera
  const bend=hump(t,.04,.31,.52)+.62*hump(t,4.63,4.87,5.2)
@@ -51,8 +54,8 @@ export function stance(seconds,onDesk=false,close=false){
  // Load the supporting leg just before toe-off. A short recoil runs
  // through the hips as she catches the weight of the book and waves.
  const wave=hump(t,2.53,3.04,3.67)+.45*hump(t,3.32,3.57,3.99)
- const balance=-26*bend+12*hump(t,.31,.57,.97)-12*push
-   +18*wave-58*hump(t,4.07,4.56,4.98)
+ const balance=-2*bend+1.5*hump(t,.31,.57,.97)-1.4*push
+   +18*wave-2.8*hump(t,4.07,4.56,4.98)
  const bodyX=center+distance*passing+s*balance
  const high=314*rise-8*bend+13*push+5*hump(t,4.92,5.035,5.18)+19*swingA+16*swingB-22*landA-18*landB
    +14*hump(t,2.55,2.89,3.22)-8*hump(t,3.02,3.27,3.49)+8*hump(t,3.26,3.5,3.96)
@@ -92,7 +95,7 @@ export function stance(seconds,onDesk=false,close=false){
   const hipX=projectX(bodyX+s*(-36+side*(64-36*yaw)))
   const hipY=projectY(bodyY+1113*s)
   const brace=hump(t,.24,.53,.9)+hump(t,4.12,4.62,4.93)
-  const kneeX=ankleX+(hipX-ankleX)*.43+depth*(-5*side+14*yaw+62*drive+(near?0:16*air)+39*load+brace*(44+24*side))
+  const kneeX=ankleX+(hipX-ankleX)*.43+depth*(-5*side+14*yaw+62*drive+(near?0:16*air)+39*load+brace*(3+41*side))
   const shinLength=depth*(151-12*air)
   const kneeY=ankleY-Math.sqrt(Math.max((95*depth)**2,shinLength**2-(kneeX-ankleX)**2))
   const angle=Math.atan2(kneeX-ankleX,ankleY-kneeY)-Math.atan2(ku-u,v-kv)
