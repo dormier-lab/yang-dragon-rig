@@ -169,16 +169,29 @@ function skeleton(p){
  const roll=(p.roll||0)*radians,hip=(p.hip||0)*radians
  const dx=p.bendX||0,dy=p.compress||0
  const c=Math.cos(roll),s=Math.sin(roll)
- const nx=dx+343*s+44*(c-1),ny=dy+44*s+343*(1-c)
+ // The neck absorbs lateral roll on each step. The head continues
+ // forward while the shoulders counter-rotate under the weight.
+ const facing=p.facing||0
+ const nx=dx+343*s*(1-.56*facing)+44*(c-1),ny=dy+44*s+343*(1-c)
  const armX=.78*dx+172*s,armY=.8*dy+170*s
  const book=(p.laptop*.13+.32*(p.roll||0)+.03*(p.lagY||0))*radians
- return {roll,hip,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
-  bx:231+.83*dx+168*s+.62*(p.lagX||0)+.24*p.laptop,
+ return {roll,hip,facing,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
+  bx:231+85*facing+.83*dx+168*s+.62*(p.lagX||0)+.24*p.laptop,
   by:898+.78*dy-162*s-p.laptop+.57*(p.lagY||0)-.5*p.shoulder,
   bc:Math.cos(book),bs:Math.sin(book)}
 }
 // Inverse skinning on a regular control lattice. The spine blends into
 // a rotating neck, then into a separate mass for the hair behind the ears.
+// Inverse projection of a shallow elliptical section about its vertical
+// axis. Each section has its own radius and depth. The face leads the
+// turn, the fabric around the rib cage rotates less, the rear hair lags.
+function yawOffset(x,radius,depth,amount){
+ const q=x/radius
+ if(Math.abs(q)>=1.18)return 0
+ const k=depth*amount/radius
+ const z=Math.sqrt(Math.max(0,1+k*k-q*q))
+ return radius*k*(z+q*k)/(1+k*k)*fade(1.09,.79,Math.abs(q))
+}
 function bind(tx,ty,p,w,cloth,b){
  const hip=fade(864,1044,ty)
  if(hip&&b.hip){
@@ -197,15 +210,17 @@ function bind(tx,ty,p,w,cloth,b){
  const turn=b.roll*spine
  const side=tx-574-b.dx*spine,high=ty-1027-b.dy*spine
  const ca=Math.cos(turn),sa=Math.sin(turn)
- const bodyX=574+ca*side+sa*high,bodyY=1027+ca*high-sa*side
+ const turnBody=b.facing?yawOffset(side,303,57,b.facing)*chest:0
+ const bodyX=574+ca*side+sa*high-turnBody,bodyY=1027+ca*high-sa*side
  const tilt=-(p.tilt+.26*(p.roll||0))*radians
  const c=Math.cos(tilt),s=Math.sin(tilt)
  const face=fade(285,172,Math.abs(tx-606-b.nx))*fade(668,548,ty-b.ny)*fade(245,400,ty-b.ny)
  const bend=face*(1-(tx-b.nx-615)**2/136900)
  const vx=tx-621-b.nx-p.turn*(.57+.45*bend),vy=ty-670-b.ny-p.nod*(.57+.43*bend)
- const headX=621+c*vx-s*vy,headY=670+s*vx+c*vy
+ const faceDepth=b.facing?yawOffset(vx,418,86,b.facing)*fade(58,350,ty)*(1-.65*back):0
+ const headX=621+c*vx-s*vy-faceDepth,headY=670+s*vx+c*vy
  const curl=fade(945,795,ty)*hair
- const swing=p.tail*(curl*.87+braid*1.25+lock)+(p.lagX||0)*(-.63*curl+.18*braid)
+ const swing=22*b.facing*curl+p.tail*(curl*.87+braid*1.25+lock)+(p.lagX||0)*(-.63*curl+.18*braid)
  const x=blend(bodyX,headX,skull)+swing
  const y=blend(bodyY,headY,skull)-p.lift*root+p.shoulder*chest*(.52+.22*back)
    -p.bounce*(.87*lock+.66*braid+.72*curl)
@@ -228,7 +243,7 @@ function arm(p,b){
  const narrow=wave?.69+.31*unfurl:1-.09*fade(.29,.49,p.wave)
  // Use the nearest painted pose and rotate only through the residual
  // angle at the elbow. The long cuff swings more slowly than the hand.
- const ax=721+.82*b.dx+218*Math.sin(b.roll),ay=797+.83*b.dy+156*Math.sin(b.roll)-.42*p.shoulder
+ const ax=721+23*b.facing+.82*b.dx+218*Math.sin(b.roll),ay=797+.83*b.dy+156*Math.sin(b.roll)-.42*p.shoulder
  const reach=Math.max(55,Math.hypot(ex-ax,ey-ay)),ux=(ex-ax)/reach,uy=(ey-ay)/reach
  const join=fade(.06,.32,(p.release||0)+p.wave)
  const sweep=arc+p.wave*39
@@ -302,11 +317,11 @@ function gesture(x,y,a,art,p,dest,temp){
 // so the raised edge follows a circular arc even as the wrists turn.
 function device(p,b){
  const lap=p.lap,tuck=p.tuck,loose=p.loose
- const tilt=Math.atan2(b.bs,b.bc)*(1-lap)-.105*tuck
+ const tilt=Math.atan2(b.bs,b.bc)*(1-lap)-.105*tuck-.074*b.facing
  const c=Math.cos(tilt),s=Math.sin(tilt)
  const x=blend(b.bx-8+156*tuck,524,lap)
  const y=blend(b.by-22-12*tuck,1120,lap)
- const width=241+93*lap+51*tuck,rise=32-24*lap-10*tuck
+ const width=241+93*lap+51*tuck-23*b.facing,rise=32-24*lap-10*tuck
  const X=width*c-rise*s,Y=width*s+rise*c
  const U=148-88*lap-48*tuck,V=-42-43*lap-18*tuck
  function plane(u,v){

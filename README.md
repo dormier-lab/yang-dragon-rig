@@ -1,6 +1,6 @@
 # 小泱 · 观星龙
 
-**[Windows 桌宠预览版](pet/)**　[下载 Yang-Windows.zip](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/pet/Yang-Windows.zip) 后完整解压到新文件夹，双击 `Start-Yang.cmd`。首次启动用本机 .NET Framework 4.x 编译并自检。右键选「起身走两步」，按住左键可以拖动。[慢放看起身时的裙摆和两步落脚](pet/walk-detail.gif) · [看她把电脑放到腿上再入睡](actions/settle.gif)
+**[Windows 桌宠预览版](pet/)**　[下载 Yang-Windows.zip](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/pet/Yang-Windows.zip) 后完整解压到新文件夹，双击 `Start-Yang.cmd`。首次启动用本机 .NET Framework 4.x 编译并自检。右键选「起身走两步」，按住左键可以拖动。[同速对照两版步态](pet/walk-pair.gif) · [慢放看起身时的裙摆和两步落脚](pet/walk-detail.gif) · [看她把电脑放到腿上再入睡](actions/settle.gif)
 
 ![小泱的桌宠步行动作](pet/walk.gif)
 

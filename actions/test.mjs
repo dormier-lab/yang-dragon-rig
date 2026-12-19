@@ -169,7 +169,8 @@ for(let i=0;i<=Math.round(walk.cycle*120);i++){
  const clearance=Math.max(0,w.ground-w.y-1248)
  for(const h of [c.drop,...c.hem])assert.ok(h>=-1e-6 && h<=clearance+1e-6,'skirt clearance at '+t)
 }
-const passing=[walk.start+.31,walk.start+.97]
+// Sample the spring response just after the knee passes its high point.
+const passing=[...walk.steps].reverse().map(([a,b])=>walk.start+a+(b-a)*.53)
 for(const t of passing){
  const c=clothAt(t)
  assert.ok(hemAt(c,650)<hemAt(c,335)-30,'skirt should lift locally over the knee')
@@ -187,13 +188,13 @@ for(const [a,b] of [[.44,.95],[2.04,2.66],[3.5,3.74],[5.43,5.86]]){
 for(const t of passing){
  const p=walkPose(t)
  assert.ok(p.roll*p.hip<0,'shoulders and hips must counter-rotate')
- assert.ok(p.armArc>110&&p.wave===0,'hand stuck to cheek')
+ assert.ok(p.armArc>=151&&p.wave===0,'hand should hang loose at the hip')
 }
 assert.ok(walkPose(3.78).wave>.97&&walkPose(3.78).left>.85)
 assert.equal(walkPose(walk.stand).armArc,0)
 // An animated channel that the renderer ignores still passes pose tests.
 // Isolate each one and require a visible change, excluding transparent RGB.
-for(const [pose,keys] of [[motion('nap',0),['lap','fold','loose']],[droop,['slide']],[walkPose(passing[0]),['tuck']]]){
+for(const [pose,keys] of [[motion('nap',0),['lap','fold','loose']],[droop,['slide']],[walkPose(passing[0]),['tuck','facing']]]){
  const frame=Buffer.from(render(pose,true))
  for(const key of keys){
   const other=render({...pose,[key]:0},true)
@@ -210,18 +211,26 @@ for(const [pose,keys] of [[motion('nap',0),['lap','fold','loose']],[droop,['slid
 for(const desk of [true,false]){
  const screenFoot=(i,t)=>{
   const u=Math.max(0,Math.min(1,(t-walk.start)/walk.advanceDuration))
-  return stance(t,desk).feet[i].x+(desk?267*u*u*(3-2*u):0)
+  return stance(t,desk).feet[i].x+(desk?walk.distance*u*u*(3-2*u):0)
  }
  const restX=[screenFoot(0,walk.start),screenFoot(1,walk.start)]
- const step=267*(desk?1:.75)
+ const step=walk.distance*(desk?1:.75)
  assert.ok(restX[1]<restX[0])
  const seen=new Set(),crossings=[]
- let prev=-1
+ let prev=-1,lastHip=-Infinity,lastHand=0
+ const arms=[]
  for(let i=0;i<=Math.round(100*walk.advanceDuration);i++){
   const t=walk.start+i/100,{feet}=stance(t,desk)
   const p=walkPose(t)
   assert.ok(p.tuck>.95 && p.fold>.5 && p.fold<.8 && !p.loose,'computer not tucked under arm')
   assert.ok(feet[0].air*feet[1].air<1e-10)
+  const hip=stance(t,desk).x+screenFoot(0,t)-feet[0].x
+  assert.ok(hip>lastHip && (lastHip===-Infinity||hip-lastHip<4),'pelvis halted, reversed or snapped')
+  lastHip=hip
+  assert.ok(p.armArc>=151 && p.armArc<=200 && p.wave===0,'arm switched back to a fist mid-step')
+  if(lastHand)assert.ok(Math.abs(lastHand-p.armArc)<2,'wrist snapped')
+  lastHand=p.armArc
+  arms.push(p.armArc)
   const order=Math.sign(feet[1].x-feet[0].x)
   if(order!==prev)crossings.push(t)
   prev=order
@@ -229,16 +238,20 @@ for(const desk of [true,false]){
    seen.add(f.key)
    assert.ok(f.kneeY<f.ankleY && f.ankleY<f.y)
    assert.ok(f.y<=f.ground+1e-7)
-   const start=walk.start+(j===0?.68:0),end=walk.start+(j===0?walk.advanceDuration:.56)
+   const start=walk.start+walk.steps[j][0],end=walk.start+walk.steps[j][1]
    if(t>start&&t<end)continue
    const target=restX[j]+(t>=end?step:0)
    assert.ok(Math.abs(screenFoot(j,t)-target)<1e-7,'support foot slips')
    assert.ok(Math.abs(f.y-f.ground)<1e-7,'sole misses ground')
   }
  }
+ assert.ok(Math.max(...arms)-Math.min(...arms)>26,'arm stopped swinging')
  assert.equal(seen.size,8)
  assert.equal(crossings.length,2)
- assert.ok(crossings[0]<walk.start+.56&&crossings[1]>walk.start+.68)
+ assert.ok(crossings[0]<walk.start+walk.steps[1][1]&&crossings[1]>walk.start+walk.steps[0][0])
+ const transfer=stance(walk.start+.565,desk).feet
+ assert.ok(!transfer[0].air&&!transfer[1].air)
+ assert.ok(transfer[0].ankleX>transfer[0].x+8,'heel did not lift while the toe stayed planted')
 }
 const standing=Buffer.from(render(walkPose(walk.stand,true),true))
 assert.ok(!neutral.equals(standing))

@@ -373,8 +373,9 @@ const held=(t,a,b,c,d)=>rise(t,a,b)-rise(t,c,d)
 const bump=(t,a,b,c)=>held(t,a,b,b,c)
 const tau=2*Math.PI
 const nap={enter:1.6,period:4.4,exit:1}
-const walk={start:1.71,advanceDuration:1.24,stand:4.5,hold:4,cycle:6.4}
-// Retain the timing of the two planted steps. Give the weight transfer
+const walk={start:1.71,advanceDuration:1.24,stand:4.5,hold:4,cycle:6.4,
+ distance:356,deskWidth:1780,steps:[[.575,1.115],[0,.515]]}
+// The window and the planted soles share one clock. Give the weight transfer
 // before toe-off and the controlled descent their own longer intervals.
 function walkTime(t){
  if(t<walk.start)return t*1.21/walk.start
@@ -440,53 +441,57 @@ const unitTime=x=>Math.max(0,Math.min(x,1))
 function walkBeat(t){
  const b=(a,m,z)=>bump(t,a,m,z),h=(a,m,n,z)=>held(t,a,m,n,z)
  const prep=b(.035,.31,.74),drive=b(.28,.61,.98),reach=b(.58,.93,1.21)
- const lead=b(.88,1.23,1.63),pass=b(1.20,1.55,1.91)
- const shift=b(1.52,1.88,2.25),trail=b(1.84,2.18,2.53)
- const land=b(1.62,1.82,2.07)+.92*b(2.27,2.49,2.74)
- const catchStep=b(2.17,2.48,2.88),recover=b(2.49,2.73,3.15)
+ // Each hip rises as that knee clears the opposite shoe. The free
+ // arm reaches its low point later, then folds in before the wave.
+ const pass=b(1.10,1.50,1.88),trail=b(1.72,2.08,2.49)
+ const land=b(1.63,1.80,2.01)+.83*b(2.21,2.40,2.66)
+ const fore=b(1.19,1.72,2.13),back=b(1.76,2.26,2.64)
+ const facing=h(.77,1.32,2.18,2.83),stride=h(1.01,1.36,2.22,2.67)
+ const recover=b(2.4,2.64,3.05)
  const sit=b(4.03,4.57,4.94),sink=b(4.59,4.9,5.09),settle=b(4.9,5.035,5.19)
- const notice=h(.54,.96,2.09,2.63),greet=h(2.57,2.96,3.48,3.98)
- const release=h(.24,.91,2.34,2.88)
+ const notice=h(.54,.96,2.12,2.70),greet=h(2.57,2.96,3.48,3.98)
+ const release=h(.24,.91,2.50,2.91)
  const waveArc=greet*Math.sin(tau*(t-2.86)/.515)
  const happy=b(2.66,3.06,3.47)+.56*b(3.21,3.49,3.91)
  const travel=pass-trail
- const twist=lead-shift+.53*catchStep
+ const swing=fore-.89*back-.46*b(.83,1.09,1.46)
  const lookBack=b(2.36,2.71,3.25)
- const p={...rest,strideTime:t}
+ const p={...rest,strideTime:t,facing,stride}
  // She checks her footing, looks ahead, then notices the viewer before waving.
- p.x=-.59*b(.015,.23,.55)+.84*h(.43,.8,2.03,2.37)-.32*lookBack-.46*sink
- p.y=.84*prep+.4*notice-.22*happy+.8*sit+.36*sink
- p.left=p.right=Math.max(b(.19,.32,.49),b(1.66,1.765,1.92),b(2.36,2.47,2.63),b(4.41,4.72,5.02))
+ p.x=-.59*b(.015,.23,.55)+.78*h(.43,.86,2.09,2.54)-.32*lookBack-.46*sink
+ p.y=.84*prep+.36*notice-.41*stride-.22*happy+.8*sit+.36*sink
+ p.left=p.right=Math.max(b(.19,.32,.49),b(1.005,1.094,1.19),b(2.36,2.46,2.58),b(4.41,4.72,5.02))
  p.left=Math.max(p.left,.93*b(3.14,3.285,3.5))
  p.right=Math.max(p.right,.15*happy)
  p.browL=-9*notice+6*prep-11*happy+4*sink;p.browR=-6*notice-10*reach-5*lookBack
  p.quiet=.78*prep+.34*notice+.75*sit
- p.grin=.48*reach+.18*notice+.96*happy
- p.jaw=.48*b(.58,.88,1.15)+.79*h(2.74,2.96,3.13,3.35)+.55*b(3.3,3.47,3.71)
+ p.grin=.48*reach+.18*notice+.31*stride+.96*happy
+ p.jaw=.48*b(.58,.88,1.15)+.25*b(1.32,1.66,2.12)+.79*h(2.74,2.96,3.13,3.35)+.55*b(3.3,3.47,3.71)
  p.blush=.66*greet+.13*reach;p.spark=b(2.82,3.13,3.68)
  p.pupil=1+.09*reach+.12*lookBack
  // Pelvis rolls with the lifted knee. The ribcage inclines in the
  // opposite direction and the load-bearing shoulder compensates.
- p.hip=-3*prep+2*drive-5.8*pass+5.4*trail-1.6*land+3*greet-2.5*sit
- p.roll=5.6*prep+4*drive-4.1*reach+5.7*travel-3.1*twist+2.6*catchStep
+ p.hip=-3*prep+2*drive-4.1*pass+3.8*trail-1.2*land+3*greet-2.5*sit
+ p.roll=5.6*prep+4*drive-2.6*reach+3.55*travel+1.25*facing+.9*land
    -6.9*greet-1.95*waveArc+5.8*sit-3.4*sink+1.6*settle
- p.bendX=29*prep+17*drive+17*notice+15*twist-9*travel+21*catchStep-12*recover
+ p.bendX=29*prep+17*drive+21*facing-11*travel+4*swing-9*recover
    -19*greet-9*waveArc+37*sit-9*sink+6*settle
- p.compress=49*prep+7*drive-11*reach+14*land-7*pass-6*trail-12*happy+33*sit+35*sink-8*settle
- p.turn=10*prep+23*notice+6*travel-19*lookBack-7*greet+9*sit
- p.nod=22*prep-16*reach+7*land-8*lookBack+10*happy+19*sit+11*sink-6*settle
- p.tilt=3.1*prep+4*drive-3.7*reach+2.7*travel-2.7*twist+3*catchStep-5.7*greet+1.8*waveArc+3*sit-1.2*sink
- p.lift=3*prep-4*reach+6*land-4*happy+7*sink
- p.shoulder=14*prep-7*drive+8*land+13*greet-5*waveArc+9*sink
+ p.compress=49*prep+7*drive-9*reach-3*land+5*pass+5*trail-12*happy+33*sit+35*sink-8*settle
+ p.turn=10*prep+16*notice+2*travel-13*lookBack-7*greet+9*sit
+ p.nod=22*prep-12*reach-4*land+4*stride-8*lookBack+10*happy+19*sit+11*sink-6*settle
+ p.tilt=3.1*prep+4*drive-2.8*reach+10.5*facing+1.3*travel-.7*land-5.7*greet+1.8*waveArc+3*sit-1.2*sink
+ p.lift=3*prep-4*reach-2*land+2*stride-4*happy+7*sink
+ p.shoulder=14*prep-7*drive+6*land-5*swing+13*greet-5*waveArc+9*sink
  p.tuck=h(.07,.55,4.37,5.065)
- p.fold=.65*h(.15,.80,3.98,5.015)+.055*travel
- p.laptop=22*prep-13*reach+14*travel-6*land+13*recover-9*greet+12*sit-9*sink
- // Release the cheek, balance with the free arm, bring it across the
- // body to greet, then rest the finger back against the cheek.
+ p.fold=.65*h(.15,.80,3.98,5.015)+.031*swing
+ p.laptop=22*prep-13*reach-15*facing+9*travel-5*land+13*recover-9*greet+12*sit-9*sink
+ // Stay in the relaxed, open-hand drawing throughout both steps.
+ // Lead with the elbow. Let the wrist follow a smaller, later arc.
  p.release=release
- p.armArc=release*(157+24*b(.74,1.07,1.55)-32*b(1.12,1.61,1.99)+32*b(1.74,2.14,2.54)-12*catchStep)
- p.swingX=release*(53+43*travel-12*shift)+14*waveArc+7*happy
- p.swingY=release*(-29-17*travel-9*land)-16*happy-7*waveArc
+ const wristSwing=b(1.26,1.78,2.20)-.86*b(1.85,2.33,2.73)
+ p.armArc=release*(168+12*facing-19*wristSwing+16*b(.76,1.12,1.5))
+ p.swingX=release*(17-14*facing+55*swing)+14*waveArc+7*happy
+ p.swingY=release*(-17-11*swing*swing-7*land)-16*happy-7*waveArc
  p.point=4*travel;p.curl=h(.08,.31,2.66,2.92)+h(4.1,4.4,4.69,5.07)
  p.wave=greet
  p.wrist=greet*5+19*waveArc
@@ -504,6 +509,14 @@ function walkPose(seconds,stay=false){
  p.bounce=damp*(.76*(late.compress-p.compress)+.55*(early.nod-p.nod)+14*bump(t,.34,.68,1.04)-16*bump(t,4.18,4.58,4.87))
  p.lagX=damp*(.56*(late.bendX-p.bendX)+2.4*(early.roll-p.roll))
  p.lagY=damp*(.73*(early.compress-p.compress)-.44*early.laptop)
+ // Momentum lifts the loose curls after toe-off. A delayed downward
+ // beat catches the weight of the braid and laptop after each landing.
+ const bob=bump(t,1.26,1.47,1.67)+.86*bump(t,1.83,2.04,2.25)
+ const catchUp=bump(t,1.71,1.855,2.07)+.87*bump(t,2.29,2.46,2.71)
+ p.bounce+=14*(catchUp-bob)
+ p.lagY+=12*(catchUp-bob)
+ p.lagX+=8*bump(t,1.24,1.57,1.83)-10*bump(t,1.88,2.16,2.48)
+ p.tail+=6*bump(t,1.27,1.69,1.97)-7*bump(t,1.86,2.33,2.58)
  p.fan=damp*(.68*(early.armArc-p.armArc)+.65*(early.wrist-p.wrist))
  if(stay&&seconds>walk.stand){
   const u=(seconds-walk.stand)%walk.hold,phase=tau*u/walk.hold
@@ -649,68 +662,82 @@ function stance(seconds,onDesk=false,close=false){
  const t=walkTime(seconds)
  const camera=onDesk?0:ramp(t,.04,.88)-ramp(t,4.26,5.2)
  const rise=pushOff(t,.295,.955)-pushOff(t,4.12,4.89)
- const advance=ramp(t,1.21,2.45)
+ const clock=seconds-walk.start
+ const advance=ramp(clock,0,walk.advanceDuration)
+ // Let the pelvis keep travelling over the supporting shoe, including
+ // the double-support interval. Only the camera uses the window easing.
+ const passing=ramp(t,.96,2.59)
  const settle=ramp(t,4.2,5.2)
- const s=1-.25*camera,distance=267*s
+ const s=1-.25*camera,distance=walk.distance*s
  const truck=onDesk?distance*advance:distance*(.5*camera+settle)
  const center=627-truck
  const ground=1248-44*camera
  const bend=hump(t,.04,.31,.52)+.62*hump(t,4.63,4.87,5.2)
  const push=hump(t,.53,.9,1.14)-.5*hump(t,.91,1.07,1.29)
- const swingA=hump(t,1.21,1.48,1.77),swingB=hump(t,1.89,2.16,2.45)
- const landA=hump(t,1.65,1.82,2.06),landB=hump(t,2.27,2.48,2.76)
+ const swingA=hump(t,1.23,1.53,1.79),swingB=hump(t,1.81,2.10,2.38)
+ const landA=hump(t,1.59,1.80,2.04),landB=hump(t,2.17,2.4,2.63)
  const yaw=ramp(t,.93,1.36)-ramp(t,2.36,2.8)
  // Load the supporting leg just before toe-off. A short recoil runs
  // through the hips as she catches the weight of the book and waves.
  const wave=hump(t,2.53,3.04,3.67)+.45*hump(t,3.32,3.57,3.99)
- const balance=-26*bend+12*hump(t,.31,.57,.97)-14*push+46*hump(t,.89,1.24,1.6)-32*hump(t,1.61,2.06,2.41)
-   +17*hump(t,2.23,2.53,2.87)+18*wave-58*hump(t,4.07,4.56,4.98)
- const bodyX=center+distance*advance+s*balance
- const high=314*rise-8*bend+13*push+5*hump(t,4.92,5.035,5.18)+19*(swingA+swingB)-29*landA-24*landB
+ const balance=-26*bend+12*hump(t,.31,.57,.97)-12*push
+   +18*wave-58*hump(t,4.07,4.56,4.98)
+ const bodyX=center+distance*passing+s*balance
+ const high=314*rise-8*bend+13*push+5*hump(t,4.92,5.035,5.18)+19*swingA+16*swingB-22*landA-18*landB
    +14*hump(t,2.55,2.89,3.22)-8*hump(t,3.02,3.27,3.49)+8*hump(t,3.26,3.5,3.96)
  const bodyY=ground-s*(1248+high)
  // The close camera follows the face. The full view stays fixed during contact.
  const zoom=close?1/s:1
  const projectX=x=>close?627+(x-bodyX)*zoom:x
  const projectY=y=>close?(y-bodyY)*zoom:y
- function foot(near,a,b){
-  const phase=unit((t-a)/(b-a)),q=ramp(phase,.035,.97)
-  const air=hump(phase,0,.43,1)
+ function foot(near){
+  const [a,b]=walk.steps[near?1:0]
+  const phase=unit((clock-a)/(b-a))
+  // Lead with a flexed knee, let the ankle trail behind it and extend
+  // only just before contact. The closing step stays closer to the floor.
+  const q=ramp(phase,.069,.947)
+  const air=hump(phase,.035,.42,1)
+  const drive=hump(phase,0,.32,.88)
+  const load=near?landA:landB
   const side=near?-1:1
   const depth=s*zoom*(near?1:.966)
   const base=center+s*(-36+side*69)
   const floor=ground+s*(near?14:-15)
-  const x=projectX(base+distance*q),y=projectY(floor-air*s*(near?91:82))
+  const x=projectX(base+distance*q),y=projectY(floor-air*s*(near?66:51))
   // Paint changes happen at toe-off, passing and heel strike. Roll the
   // rigid foot between those keys, then place the lowest part of its sole.
   const key=near
-   ? phase<.085?0:phase<.165?3:phase<.29?4:phase<.405?5:phase<.49?4:phase<.625?7:phase<.89?6:7
-   : phase<.12?7:phase<.30?4:phase<.415?5:phase<.55?3:phase<.675?1:phase<.91?2:1
+   ? phase<.12?0:phase<.21?3:phase<.33?4:phase<.43?5:phase<.53?4:phase<.69?7:phase<.94?6:7
+   : phase<.19?7:phase<.34?4:phase<.46?5:phase<.56?4:phase<.69?7:phase<.91?2:1
   const [u,v,ku,kv,sole]=keys[key]
-  const pitch=.69*hump(phase,0,.33,.567)-(near?.41:.25)*hump(phase,.56,.77,1)
+  // The heel of the trailing shoe peels up after the other foot has
+  // landed. Rotate about the toe first, then free the whole foot.
+  const peel=near?0:.26*hump(clock,.516,.614,.713)
+  const pitch=peel+(near?.62:.55)*hump(phase,0,.34,.64)-(near?.35:.22)*hump(phase,.60,.805,1)
   const roll=Math.max(-.4,Math.min(.4,pitch-pitches[key]))
   const z=4+10*roll,k=Math.min(7,Math.floor(z))
+  const ankleX=x+depth*(77*(1-Math.cos(peel))+107*Math.sin(peel))
   const ankleY=y-(sole-v+mix(offsets[key][k],offsets[key][k+1],z-k))*depth
   const hipX=projectX(bodyX+s*(-36+side*(64-36*yaw)))
   const hipY=projectY(bodyY+1113*s)
   const brace=hump(t,.24,.53,.9)+hump(t,4.12,4.62,4.93)
-  const kneeX=x+(hipX-x)*.43+depth*(-5*side+20*yaw+46*air+brace*(44+24*side))
-  const shinLength=depth*(151-32*air)
-  const kneeY=ankleY-Math.sqrt(Math.max((95*depth)**2,shinLength**2-(kneeX-x)**2))
-  const angle=Math.atan2(kneeX-x,ankleY-kneeY)-Math.atan2(ku-u,v-kv)
-  return {x,y,side,air,depth,key,ankleY,hipX,hipY,kneeX,kneeY,
+  const kneeX=ankleX+(hipX-ankleX)*.43+depth*(-5*side+14*yaw+62*drive+39*load+brace*(44+24*side))
+  const shinLength=depth*(151-12*air)
+  const kneeY=ankleY-Math.sqrt(Math.max((95*depth)**2,shinLength**2-(kneeX-ankleX)**2))
+  const angle=Math.atan2(kneeX-ankleX,ankleY-kneeY)-Math.atan2(ku-u,v-kv)
+  return {x,y,side,air,depth,key,peel,ankleX,ankleY,hipX,hipY,kneeX,kneeY,
    ground:projectY(floor),u,v,ku,kv,rc:Math.cos(roll),rs:Math.sin(roll),c:Math.cos(angle),sn:Math.sin(angle),
-   length:Math.hypot(ku-u,v-kv)/Math.hypot(kneeX-x,kneeY-ankleY)}
+   length:Math.hypot(ku-u,v-kv)/Math.hypot(kneeX-ankleX,kneeY-ankleY)}
  }
  // The screen-left foot crosses in front of the planted right foot.
- const feet=[foot(false,1.89,2.45),foot(true,1.21,1.77)]
+ const feet=[foot(false),foot(true)]
  return {x:projectX(bodyX),y:projectY(bodyY),scale:s*zoom,feet,rise,
   shade:ramp(rise,0,.13),ground:projectY(ground)}
 }
 // Lock the shoe below the cuff. The shin pivots around the ankle and
 // the upper leg meets the torso under the skirt.
 function shoeAt(leg,x,y,art,sample,out){
- const d=leg.depth,dx=x-leg.x,dy=y-leg.ankleY
+ const d=leg.depth,dx=x-leg.ankleX,dy=y-leg.ankleY
  if(Math.abs(dx)>260*d||y>leg.y+6*d)return false
  const w=ramp(dy/d,16,-55)
  let u=leg.u+mix((leg.rc*dx+leg.rs*dy)/d,(leg.c*dx+leg.sn*dy)/d,w)
@@ -779,7 +806,7 @@ function simulate(){
  for(let k=0;k<=Math.ceil(rate*walk.cycle);k++){
   const t=k*step,w=stance(t,true)
   const p=walkPose(t)
-  const pos=w.x+267*ramp(t,walk.start,walk.start+walk.advanceDuration)+.29*(p.bendX||0)+1.55*(p.roll||0)
+  const pos=w.x+walk.distance*ramp(t,walk.start,walk.start+walk.advanceDuration)+.29*(p.bendX||0)+1.55*(p.roll||0)
   const v=(pos-lastX)/step,vy=(w.y-lastY)/step
   const sideAcceleration=(v-lastV)/step,upAcceleration=(lastYV-vy)/step
   lastX=pos;lastV=v;lastY=w.y;lastYV=vy
@@ -1093,16 +1120,29 @@ function skeleton(p){
  const roll=(p.roll||0)*radians,hip=(p.hip||0)*radians
  const dx=p.bendX||0,dy=p.compress||0
  const c=Math.cos(roll),s=Math.sin(roll)
- const nx=dx+343*s+44*(c-1),ny=dy+44*s+343*(1-c)
+ // The neck absorbs lateral roll on each step. The head continues
+ // forward while the shoulders counter-rotate under the weight.
+ const facing=p.facing||0
+ const nx=dx+343*s*(1-.56*facing)+44*(c-1),ny=dy+44*s+343*(1-c)
  const armX=.78*dx+172*s,armY=.8*dy+170*s
  const book=(p.laptop*.13+.32*(p.roll||0)+.03*(p.lagY||0))*radians
- return {roll,hip,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
-  bx:231+.83*dx+168*s+.62*(p.lagX||0)+.24*p.laptop,
+ return {roll,hip,facing,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
+  bx:231+85*facing+.83*dx+168*s+.62*(p.lagX||0)+.24*p.laptop,
   by:898+.78*dy-162*s-p.laptop+.57*(p.lagY||0)-.5*p.shoulder,
   bc:Math.cos(book),bs:Math.sin(book)}
 }
 // Inverse skinning on a regular control lattice. The spine blends into
 // a rotating neck, then into a separate mass for the hair behind the ears.
+// Inverse projection of a shallow elliptical section about its vertical
+// axis. Each section has its own radius and depth. The face leads the
+// turn, the fabric around the rib cage rotates less, the rear hair lags.
+function yawOffset(x,radius,depth,amount){
+ const q=x/radius
+ if(Math.abs(q)>=1.18)return 0
+ const k=depth*amount/radius
+ const z=Math.sqrt(Math.max(0,1+k*k-q*q))
+ return radius*k*(z+q*k)/(1+k*k)*fade(1.09,.79,Math.abs(q))
+}
 function bind(tx,ty,p,w,cloth,b){
  const hip=fade(864,1044,ty)
  if(hip&&b.hip){
@@ -1121,15 +1161,17 @@ function bind(tx,ty,p,w,cloth,b){
  const turn=b.roll*spine
  const side=tx-574-b.dx*spine,high=ty-1027-b.dy*spine
  const ca=Math.cos(turn),sa=Math.sin(turn)
- const bodyX=574+ca*side+sa*high,bodyY=1027+ca*high-sa*side
+ const turnBody=b.facing?yawOffset(side,303,57,b.facing)*chest:0
+ const bodyX=574+ca*side+sa*high-turnBody,bodyY=1027+ca*high-sa*side
  const tilt=-(p.tilt+.26*(p.roll||0))*radians
  const c=Math.cos(tilt),s=Math.sin(tilt)
  const face=fade(285,172,Math.abs(tx-606-b.nx))*fade(668,548,ty-b.ny)*fade(245,400,ty-b.ny)
  const bend=face*(1-(tx-b.nx-615)**2/136900)
  const vx=tx-621-b.nx-p.turn*(.57+.45*bend),vy=ty-670-b.ny-p.nod*(.57+.43*bend)
- const headX=621+c*vx-s*vy,headY=670+s*vx+c*vy
+ const faceDepth=b.facing?yawOffset(vx,418,86,b.facing)*fade(58,350,ty)*(1-.65*back):0
+ const headX=621+c*vx-s*vy-faceDepth,headY=670+s*vx+c*vy
  const curl=fade(945,795,ty)*hair
- const swing=p.tail*(curl*.87+braid*1.25+lock)+(p.lagX||0)*(-.63*curl+.18*braid)
+ const swing=22*b.facing*curl+p.tail*(curl*.87+braid*1.25+lock)+(p.lagX||0)*(-.63*curl+.18*braid)
  const x=blend(bodyX,headX,skull)+swing
  const y=blend(bodyY,headY,skull)-p.lift*root+p.shoulder*chest*(.52+.22*back)
    -p.bounce*(.87*lock+.66*braid+.72*curl)
@@ -1152,7 +1194,7 @@ function arm(p,b){
  const narrow=wave?.69+.31*unfurl:1-.09*fade(.29,.49,p.wave)
  // Use the nearest painted pose and rotate only through the residual
  // angle at the elbow. The long cuff swings more slowly than the hand.
- const ax=721+.82*b.dx+218*Math.sin(b.roll),ay=797+.83*b.dy+156*Math.sin(b.roll)-.42*p.shoulder
+ const ax=721+23*b.facing+.82*b.dx+218*Math.sin(b.roll),ay=797+.83*b.dy+156*Math.sin(b.roll)-.42*p.shoulder
  const reach=Math.max(55,Math.hypot(ex-ax,ey-ay)),ux=(ex-ax)/reach,uy=(ey-ay)/reach
  const join=fade(.06,.32,(p.release||0)+p.wave)
  const sweep=arc+p.wave*39
@@ -1226,11 +1268,11 @@ function gesture(x,y,a,art,p,dest,temp){
 // so the raised edge follows a circular arc even as the wrists turn.
 function device(p,b){
  const lap=p.lap,tuck=p.tuck,loose=p.loose
- const tilt=Math.atan2(b.bs,b.bc)*(1-lap)-.105*tuck
+ const tilt=Math.atan2(b.bs,b.bc)*(1-lap)-.105*tuck-.074*b.facing
  const c=Math.cos(tilt),s=Math.sin(tilt)
  const x=blend(b.bx-8+156*tuck,524,lap)
  const y=blend(b.by-22-12*tuck,1120,lap)
- const width=241+93*lap+51*tuck,rise=32-24*lap-10*tuck
+ const width=241+93*lap+51*tuck-23*b.facing,rise=32-24*lap-10*tuck
  const X=width*c-rise*s,Y=width*s+rise*c
  const U=148-88*lap-48*tuck,V=-42-43*lap-18*tuck
  function plane(u,v){

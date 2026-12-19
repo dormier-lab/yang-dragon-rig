@@ -1,4 +1,4 @@
-import {walkTime} from './motion.mjs'
+import {walkTime,walk} from './motion.mjs'
 // Ground coordinates in the 1382-unit portrait viewport. A planted
 // foot stays in world space while the pelvis passes over it.
 const unit=x=>Math.max(0,Math.min(1,x))
@@ -33,68 +33,82 @@ export function stance(seconds,onDesk=false,close=false){
  const t=walkTime(seconds)
  const camera=onDesk?0:ramp(t,.04,.88)-ramp(t,4.26,5.2)
  const rise=pushOff(t,.295,.955)-pushOff(t,4.12,4.89)
- const advance=ramp(t,1.21,2.45)
+ const clock=seconds-walk.start
+ const advance=ramp(clock,0,walk.advanceDuration)
+ // Let the pelvis keep travelling over the supporting shoe, including
+ // the double-support interval. Only the camera uses the window easing.
+ const passing=ramp(t,.96,2.59)
  const settle=ramp(t,4.2,5.2)
- const s=1-.25*camera,distance=267*s
+ const s=1-.25*camera,distance=walk.distance*s
  const truck=onDesk?distance*advance:distance*(.5*camera+settle)
  const center=627-truck
  const ground=1248-44*camera
  const bend=hump(t,.04,.31,.52)+.62*hump(t,4.63,4.87,5.2)
  const push=hump(t,.53,.9,1.14)-.5*hump(t,.91,1.07,1.29)
- const swingA=hump(t,1.21,1.48,1.77),swingB=hump(t,1.89,2.16,2.45)
- const landA=hump(t,1.65,1.82,2.06),landB=hump(t,2.27,2.48,2.76)
+ const swingA=hump(t,1.23,1.53,1.79),swingB=hump(t,1.81,2.10,2.38)
+ const landA=hump(t,1.59,1.80,2.04),landB=hump(t,2.17,2.4,2.63)
  const yaw=ramp(t,.93,1.36)-ramp(t,2.36,2.8)
  // Load the supporting leg just before toe-off. A short recoil runs
  // through the hips as she catches the weight of the book and waves.
  const wave=hump(t,2.53,3.04,3.67)+.45*hump(t,3.32,3.57,3.99)
- const balance=-26*bend+12*hump(t,.31,.57,.97)-14*push+46*hump(t,.89,1.24,1.6)-32*hump(t,1.61,2.06,2.41)
-   +17*hump(t,2.23,2.53,2.87)+18*wave-58*hump(t,4.07,4.56,4.98)
- const bodyX=center+distance*advance+s*balance
- const high=314*rise-8*bend+13*push+5*hump(t,4.92,5.035,5.18)+19*(swingA+swingB)-29*landA-24*landB
+ const balance=-26*bend+12*hump(t,.31,.57,.97)-12*push
+   +18*wave-58*hump(t,4.07,4.56,4.98)
+ const bodyX=center+distance*passing+s*balance
+ const high=314*rise-8*bend+13*push+5*hump(t,4.92,5.035,5.18)+19*swingA+16*swingB-22*landA-18*landB
    +14*hump(t,2.55,2.89,3.22)-8*hump(t,3.02,3.27,3.49)+8*hump(t,3.26,3.5,3.96)
  const bodyY=ground-s*(1248+high)
  // The close camera follows the face. The full view stays fixed during contact.
  const zoom=close?1/s:1
  const projectX=x=>close?627+(x-bodyX)*zoom:x
  const projectY=y=>close?(y-bodyY)*zoom:y
- function foot(near,a,b){
-  const phase=unit((t-a)/(b-a)),q=ramp(phase,.035,.97)
-  const air=hump(phase,0,.43,1)
+ function foot(near){
+  const [a,b]=walk.steps[near?1:0]
+  const phase=unit((clock-a)/(b-a))
+  // Lead with a flexed knee, let the ankle trail behind it and extend
+  // only just before contact. The closing step stays closer to the floor.
+  const q=ramp(phase,.069,.947)
+  const air=hump(phase,.035,.42,1)
+  const drive=hump(phase,0,.32,.88)
+  const load=near?landA:landB
   const side=near?-1:1
   const depth=s*zoom*(near?1:.966)
   const base=center+s*(-36+side*69)
   const floor=ground+s*(near?14:-15)
-  const x=projectX(base+distance*q),y=projectY(floor-air*s*(near?91:82))
+  const x=projectX(base+distance*q),y=projectY(floor-air*s*(near?66:51))
   // Paint changes happen at toe-off, passing and heel strike. Roll the
   // rigid foot between those keys, then place the lowest part of its sole.
   const key=near
-   ? phase<.085?0:phase<.165?3:phase<.29?4:phase<.405?5:phase<.49?4:phase<.625?7:phase<.89?6:7
-   : phase<.12?7:phase<.30?4:phase<.415?5:phase<.55?3:phase<.675?1:phase<.91?2:1
+   ? phase<.12?0:phase<.21?3:phase<.33?4:phase<.43?5:phase<.53?4:phase<.69?7:phase<.94?6:7
+   : phase<.19?7:phase<.34?4:phase<.46?5:phase<.56?4:phase<.69?7:phase<.91?2:1
   const [u,v,ku,kv,sole]=keys[key]
-  const pitch=.69*hump(phase,0,.33,.567)-(near?.41:.25)*hump(phase,.56,.77,1)
+  // The heel of the trailing shoe peels up after the other foot has
+  // landed. Rotate about the toe first, then free the whole foot.
+  const peel=near?0:.26*hump(clock,.516,.614,.713)
+  const pitch=peel+(near?.62:.55)*hump(phase,0,.34,.64)-(near?.35:.22)*hump(phase,.60,.805,1)
   const roll=Math.max(-.4,Math.min(.4,pitch-pitches[key]))
   const z=4+10*roll,k=Math.min(7,Math.floor(z))
+  const ankleX=x+depth*(77*(1-Math.cos(peel))+107*Math.sin(peel))
   const ankleY=y-(sole-v+mix(offsets[key][k],offsets[key][k+1],z-k))*depth
   const hipX=projectX(bodyX+s*(-36+side*(64-36*yaw)))
   const hipY=projectY(bodyY+1113*s)
   const brace=hump(t,.24,.53,.9)+hump(t,4.12,4.62,4.93)
-  const kneeX=x+(hipX-x)*.43+depth*(-5*side+20*yaw+46*air+brace*(44+24*side))
-  const shinLength=depth*(151-32*air)
-  const kneeY=ankleY-Math.sqrt(Math.max((95*depth)**2,shinLength**2-(kneeX-x)**2))
-  const angle=Math.atan2(kneeX-x,ankleY-kneeY)-Math.atan2(ku-u,v-kv)
-  return {x,y,side,air,depth,key,ankleY,hipX,hipY,kneeX,kneeY,
+  const kneeX=ankleX+(hipX-ankleX)*.43+depth*(-5*side+14*yaw+62*drive+39*load+brace*(44+24*side))
+  const shinLength=depth*(151-12*air)
+  const kneeY=ankleY-Math.sqrt(Math.max((95*depth)**2,shinLength**2-(kneeX-ankleX)**2))
+  const angle=Math.atan2(kneeX-ankleX,ankleY-kneeY)-Math.atan2(ku-u,v-kv)
+  return {x,y,side,air,depth,key,peel,ankleX,ankleY,hipX,hipY,kneeX,kneeY,
    ground:projectY(floor),u,v,ku,kv,rc:Math.cos(roll),rs:Math.sin(roll),c:Math.cos(angle),sn:Math.sin(angle),
-   length:Math.hypot(ku-u,v-kv)/Math.hypot(kneeX-x,kneeY-ankleY)}
+   length:Math.hypot(ku-u,v-kv)/Math.hypot(kneeX-ankleX,kneeY-ankleY)}
  }
  // The screen-left foot crosses in front of the planted right foot.
- const feet=[foot(false,1.89,2.45),foot(true,1.21,1.77)]
+ const feet=[foot(false),foot(true)]
  return {x:projectX(bodyX),y:projectY(bodyY),scale:s*zoom,feet,rise,
   shade:ramp(rise,0,.13),ground:projectY(ground)}
 }
 // Lock the shoe below the cuff. The shin pivots around the ankle and
 // the upper leg meets the torso under the skirt.
 function shoeAt(leg,x,y,art,sample,out){
- const d=leg.depth,dx=x-leg.x,dy=y-leg.ankleY
+ const d=leg.depth,dx=x-leg.ankleX,dy=y-leg.ankleY
  if(Math.abs(dx)>260*d||y>leg.y+6*d)return false
  const w=ramp(dy/d,16,-55)
  let u=leg.u+mix((leg.rc*dx+leg.rs*dy)/d,(leg.c*dx+leg.sn*dy)/d,w)

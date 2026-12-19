@@ -8,6 +8,7 @@ import {motion,walk} from '../actions/motion.mjs'
 const detail=process.argv.includes('--detail'),out=process.argv.indexOf('--out')
 const file=out>0?process.argv[out+1]:new URL(detail?'walk-detail.gif':'walk.gif',import.meta.url)
 const width=520,height=detail?320:420,n=width*height
+const travel=walk.distance/walk.deskWidth
 const side=detail?800:420,aa=detail?1:2,source=side*aa
 const frameCount=Math.round(24*walk.cycle)
 const first=detail?3:0,end=detail?Math.ceil(24*(walk.start+1.66)):frameCount
@@ -49,8 +50,8 @@ const background=sky(),player=createRenderer(source,'desk')
 function draw(i){
   const time=walk.cycle*i/frameCount
   const s=unit((time-walk.start)/walk.advanceDuration)
-  const offset=Math.round(side*.15*s*s*(3-2*s))
-  const left=Math.round((width-side*1.15)/2)+offset,top=height-side
+  const offset=Math.round(side*travel*s*s*(3-2*s))
+  const left=Math.round((width-side*(1+travel))/2)+offset,top=height-side
   const image=player.render({...motion('walk',time),onDesk:true},true)
   const frame=background.slice()
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){

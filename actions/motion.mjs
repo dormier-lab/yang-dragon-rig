@@ -6,8 +6,9 @@ const held=(t,a,b,c,d)=>rise(t,a,b)-rise(t,c,d)
 const bump=(t,a,b,c)=>held(t,a,b,b,c)
 const tau=2*Math.PI
 export const nap={enter:1.6,period:4.4,exit:1}
-export const walk={start:1.71,advanceDuration:1.24,stand:4.5,hold:4,cycle:6.4}
-// Retain the timing of the two planted steps. Give the weight transfer
+export const walk={start:1.71,advanceDuration:1.24,stand:4.5,hold:4,cycle:6.4,
+ distance:356,deskWidth:1780,steps:[[.575,1.115],[0,.515]]}
+// The window and the planted soles share one clock. Give the weight transfer
 // before toe-off and the controlled descent their own longer intervals.
 export function walkTime(t){
  if(t<walk.start)return t*1.21/walk.start
@@ -73,53 +74,57 @@ const unitTime=x=>Math.max(0,Math.min(x,1))
 function walkBeat(t){
  const b=(a,m,z)=>bump(t,a,m,z),h=(a,m,n,z)=>held(t,a,m,n,z)
  const prep=b(.035,.31,.74),drive=b(.28,.61,.98),reach=b(.58,.93,1.21)
- const lead=b(.88,1.23,1.63),pass=b(1.20,1.55,1.91)
- const shift=b(1.52,1.88,2.25),trail=b(1.84,2.18,2.53)
- const land=b(1.62,1.82,2.07)+.92*b(2.27,2.49,2.74)
- const catchStep=b(2.17,2.48,2.88),recover=b(2.49,2.73,3.15)
+ // Each hip rises as that knee clears the opposite shoe. The free
+ // arm reaches its low point later, then folds in before the wave.
+ const pass=b(1.10,1.50,1.88),trail=b(1.72,2.08,2.49)
+ const land=b(1.63,1.80,2.01)+.83*b(2.21,2.40,2.66)
+ const fore=b(1.19,1.72,2.13),back=b(1.76,2.26,2.64)
+ const facing=h(.77,1.32,2.18,2.83),stride=h(1.01,1.36,2.22,2.67)
+ const recover=b(2.4,2.64,3.05)
  const sit=b(4.03,4.57,4.94),sink=b(4.59,4.9,5.09),settle=b(4.9,5.035,5.19)
- const notice=h(.54,.96,2.09,2.63),greet=h(2.57,2.96,3.48,3.98)
- const release=h(.24,.91,2.34,2.88)
+ const notice=h(.54,.96,2.12,2.70),greet=h(2.57,2.96,3.48,3.98)
+ const release=h(.24,.91,2.50,2.91)
  const waveArc=greet*Math.sin(tau*(t-2.86)/.515)
  const happy=b(2.66,3.06,3.47)+.56*b(3.21,3.49,3.91)
  const travel=pass-trail
- const twist=lead-shift+.53*catchStep
+ const swing=fore-.89*back-.46*b(.83,1.09,1.46)
  const lookBack=b(2.36,2.71,3.25)
- const p={...rest,strideTime:t}
+ const p={...rest,strideTime:t,facing,stride}
  // She checks her footing, looks ahead, then notices the viewer before waving.
- p.x=-.59*b(.015,.23,.55)+.84*h(.43,.8,2.03,2.37)-.32*lookBack-.46*sink
- p.y=.84*prep+.4*notice-.22*happy+.8*sit+.36*sink
- p.left=p.right=Math.max(b(.19,.32,.49),b(1.66,1.765,1.92),b(2.36,2.47,2.63),b(4.41,4.72,5.02))
+ p.x=-.59*b(.015,.23,.55)+.78*h(.43,.86,2.09,2.54)-.32*lookBack-.46*sink
+ p.y=.84*prep+.36*notice-.41*stride-.22*happy+.8*sit+.36*sink
+ p.left=p.right=Math.max(b(.19,.32,.49),b(1.005,1.094,1.19),b(2.36,2.46,2.58),b(4.41,4.72,5.02))
  p.left=Math.max(p.left,.93*b(3.14,3.285,3.5))
  p.right=Math.max(p.right,.15*happy)
  p.browL=-9*notice+6*prep-11*happy+4*sink;p.browR=-6*notice-10*reach-5*lookBack
  p.quiet=.78*prep+.34*notice+.75*sit
- p.grin=.48*reach+.18*notice+.96*happy
- p.jaw=.48*b(.58,.88,1.15)+.79*h(2.74,2.96,3.13,3.35)+.55*b(3.3,3.47,3.71)
+ p.grin=.48*reach+.18*notice+.31*stride+.96*happy
+ p.jaw=.48*b(.58,.88,1.15)+.25*b(1.32,1.66,2.12)+.79*h(2.74,2.96,3.13,3.35)+.55*b(3.3,3.47,3.71)
  p.blush=.66*greet+.13*reach;p.spark=b(2.82,3.13,3.68)
  p.pupil=1+.09*reach+.12*lookBack
  // Pelvis rolls with the lifted knee. The ribcage inclines in the
  // opposite direction and the load-bearing shoulder compensates.
- p.hip=-3*prep+2*drive-5.8*pass+5.4*trail-1.6*land+3*greet-2.5*sit
- p.roll=5.6*prep+4*drive-4.1*reach+5.7*travel-3.1*twist+2.6*catchStep
+ p.hip=-3*prep+2*drive-4.1*pass+3.8*trail-1.2*land+3*greet-2.5*sit
+ p.roll=5.6*prep+4*drive-2.6*reach+3.55*travel+1.25*facing+.9*land
    -6.9*greet-1.95*waveArc+5.8*sit-3.4*sink+1.6*settle
- p.bendX=29*prep+17*drive+17*notice+15*twist-9*travel+21*catchStep-12*recover
+ p.bendX=29*prep+17*drive+21*facing-11*travel+4*swing-9*recover
    -19*greet-9*waveArc+37*sit-9*sink+6*settle
- p.compress=49*prep+7*drive-11*reach+14*land-7*pass-6*trail-12*happy+33*sit+35*sink-8*settle
- p.turn=10*prep+23*notice+6*travel-19*lookBack-7*greet+9*sit
- p.nod=22*prep-16*reach+7*land-8*lookBack+10*happy+19*sit+11*sink-6*settle
- p.tilt=3.1*prep+4*drive-3.7*reach+2.7*travel-2.7*twist+3*catchStep-5.7*greet+1.8*waveArc+3*sit-1.2*sink
- p.lift=3*prep-4*reach+6*land-4*happy+7*sink
- p.shoulder=14*prep-7*drive+8*land+13*greet-5*waveArc+9*sink
+ p.compress=49*prep+7*drive-9*reach-3*land+5*pass+5*trail-12*happy+33*sit+35*sink-8*settle
+ p.turn=10*prep+16*notice+2*travel-13*lookBack-7*greet+9*sit
+ p.nod=22*prep-12*reach-4*land+4*stride-8*lookBack+10*happy+19*sit+11*sink-6*settle
+ p.tilt=3.1*prep+4*drive-2.8*reach+10.5*facing+1.3*travel-.7*land-5.7*greet+1.8*waveArc+3*sit-1.2*sink
+ p.lift=3*prep-4*reach-2*land+2*stride-4*happy+7*sink
+ p.shoulder=14*prep-7*drive+6*land-5*swing+13*greet-5*waveArc+9*sink
  p.tuck=h(.07,.55,4.37,5.065)
- p.fold=.65*h(.15,.80,3.98,5.015)+.055*travel
- p.laptop=22*prep-13*reach+14*travel-6*land+13*recover-9*greet+12*sit-9*sink
- // Release the cheek, balance with the free arm, bring it across the
- // body to greet, then rest the finger back against the cheek.
+ p.fold=.65*h(.15,.80,3.98,5.015)+.031*swing
+ p.laptop=22*prep-13*reach-15*facing+9*travel-5*land+13*recover-9*greet+12*sit-9*sink
+ // Stay in the relaxed, open-hand drawing throughout both steps.
+ // Lead with the elbow. Let the wrist follow a smaller, later arc.
  p.release=release
- p.armArc=release*(157+24*b(.74,1.07,1.55)-32*b(1.12,1.61,1.99)+32*b(1.74,2.14,2.54)-12*catchStep)
- p.swingX=release*(53+43*travel-12*shift)+14*waveArc+7*happy
- p.swingY=release*(-29-17*travel-9*land)-16*happy-7*waveArc
+ const wristSwing=b(1.26,1.78,2.20)-.86*b(1.85,2.33,2.73)
+ p.armArc=release*(168+12*facing-19*wristSwing+16*b(.76,1.12,1.5))
+ p.swingX=release*(17-14*facing+55*swing)+14*waveArc+7*happy
+ p.swingY=release*(-17-11*swing*swing-7*land)-16*happy-7*waveArc
  p.point=4*travel;p.curl=h(.08,.31,2.66,2.92)+h(4.1,4.4,4.69,5.07)
  p.wave=greet
  p.wrist=greet*5+19*waveArc
@@ -137,6 +142,14 @@ export function walkPose(seconds,stay=false){
  p.bounce=damp*(.76*(late.compress-p.compress)+.55*(early.nod-p.nod)+14*bump(t,.34,.68,1.04)-16*bump(t,4.18,4.58,4.87))
  p.lagX=damp*(.56*(late.bendX-p.bendX)+2.4*(early.roll-p.roll))
  p.lagY=damp*(.73*(early.compress-p.compress)-.44*early.laptop)
+ // Momentum lifts the loose curls after toe-off. A delayed downward
+ // beat catches the weight of the braid and laptop after each landing.
+ const bob=bump(t,1.26,1.47,1.67)+.86*bump(t,1.83,2.04,2.25)
+ const catchUp=bump(t,1.71,1.855,2.07)+.87*bump(t,2.29,2.46,2.71)
+ p.bounce+=14*(catchUp-bob)
+ p.lagY+=12*(catchUp-bob)
+ p.lagX+=8*bump(t,1.24,1.57,1.83)-10*bump(t,1.88,2.16,2.48)
+ p.tail+=6*bump(t,1.27,1.69,1.97)-7*bump(t,1.86,2.33,2.58)
  p.fan=damp*(.68*(early.armArc-p.armArc)+.65*(early.wrist-p.wrist))
  if(stay&&seconds>walk.stand){
   const u=(seconds-walk.stand)%walk.hold,phase=tau*u/walk.hold
