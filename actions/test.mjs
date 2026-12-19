@@ -1,7 +1,7 @@
 // Run from the repository root with Node 24. Decode every exported frame.
 import assert from 'node:assert/strict'
 import {inflateSync,crc32} from 'node:zlib'
-import {clips,motion,rest} from './motion.mjs'
+import {clips,motion,rest,nap,napPose} from './motion.mjs'
 import {createRenderer} from './render.mjs'
 import {makeAnimation} from './apng.mjs'
 
@@ -80,11 +80,37 @@ for(const [key,t] of [['sleep',2.26],['debug',.95],['talk',.56],['talk',1.46]]){
  assert.ok(pose.quiet>.95 && pose.jaw>.2 && pose.jaw<=.55)
 }
 assert.equal(motion('sleep',2.52).jaw,0)
+// The nap plays its lead-in only once. The repeating section and APNG
+// must never pass through an awake pose, even with a long running clock.
+const sleeping=Buffer.from(render(motion('nap',0),true))
+assert.ok(!neutral.equals(sleeping))
+const finish=nap.enter+nap.period
+for(const t of [0,finish+nap.exit])assert.ok(neutral.equals(Buffer.from(render(napPose(t,true),true))))
+for(const t of [nap.enter,finish])assert.ok(sleeping.equals(Buffer.from(render(napPose(t,true),true))))
+for(let j=0;j<=256;j++){
+ const t=nap.period*j/256
+ const p=motion('nap',t)
+ assert.equal(p.left,1)
+ assert.equal(p.right,1)
+ assert.equal(p.jaw,0)
+ assert.equal(p.curl,1)
+ const next=napPose(nap.enter+t+8*nap.period)
+ for(const k of Object.keys(p)){
+  if(k!=='phase')assert.ok(Math.abs(next[k]-p[k])<1e-8,'nonperiodic '+k)
+ }
+}
+for(let j=0;j<=100;j++){
+ const p=napPose(nap.enter*j/100,true)
+ assert.equal(p.jaw,0)
+ if(j>0)assert.ok(p.left>=napPose(nap.enter*(j-1)/100,true).left)
+}
+assert.ok(!sleeping.equals(Buffer.from(render(motion('nap',1.8),true))))
 for(const [key,,duration] of clips.slice(1)){
  const hashes=[]
  for(const t of [0,duration]){
   const pose=motion(key,t)
-  assert.ok(neutral.equals(Buffer.from(render(pose,true))),key+' must start and finish in the neutral pose')
+  const first=key==='nap'?sleeping:neutral
+  assert.ok(first.equals(Buffer.from(render(pose,true))),key+' must loop without a jump')
  }
  const blob=await makeAnimation(size,duration,t=>{
   const pose=motion(key,t)
@@ -100,4 +126,4 @@ for(const [key,,duration] of clips.slice(1)){
  checkFile(Buffer.from(await blob.arrayBuffer()),hashes,duration)
  console.log(key,hashes.length,'frames OK,',blob.size,'bytes')
 }
-assert.equal(signatures.size,9)
+assert.equal(signatures.size,10)

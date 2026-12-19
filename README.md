@@ -1,6 +1,6 @@
 # 小泱 · 观星龙
 
-**新增动作集**　[小泱的九个动作](actions/) 可以单独循环、慢放和导出透明动图。[看九宫格](actions/nine.gif) · [8 秒近景](actions/preview.gif) · [下载互动网页](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/actions/index.html)
+**新增动作集**　[小泱的十个动作](actions/) 可以单独循环、慢放和导出透明动图。按 0 让她托着脸睡觉。[熟睡循环](actions/nap.gif) · [前九个动作](actions/nine.gif) · [8 秒近景](actions/preview.gif) · [下载互动网页](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/actions/index.html)
 
 **眼部实验**　[小泱的眼睛](eye/) 基于桌面图标原画，支持单眼放大、视线跟随、慢放和原图对照。[下载互动网页](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/eye/index.html) · [17 层 PSD](eye/Yang-Eyes.psd)
 

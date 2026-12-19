@@ -82,6 +82,10 @@ function faceRig(art){
  const sheet={width:W,height:figure.height,data:new Uint8ClampedArray(buf)},temp=new Float32Array(4)
  const eyes=makeRig(art.open.data,art.closed.data,art.skin.data)
  const coverage=new Float32Array(512*256),cheek=new Float32Array(coverage.length)
+ // Let the resting lash line curve down. Keep the corners, hair and cheek
+ // outside this strip fixed, even during the last part of the blink.
+ const relax=new Float32Array(coverage.length)
+ const erase=new Float32Array(coverage.length),lashes=new Float32Array(coverage.length)
  for(let v=0;v<256;v++)for(let u=0;u<512;u++){
   const i=v*512+u
   let w=fade(5,32,u)*fade(502,480,u)*fade(9,24,v)*fade(249,231,v)
@@ -90,6 +94,14 @@ function faceRig(art){
   if(u>237&&u<356)w*=fade(209,191,v)
   if(u>348)w*=fade(224,205,v)
   coverage[i]=w
+  const right=u>245
+  const t=right?(u-370)/73:(u-156)/64
+  const base=right?124-.13*(u-374)+.004*(u-374)**2:168-.23*(u-158)+.0037*(u-158)**2
+  const dv=v-base
+  const zone=fade(1,.76,Math.abs(t))
+  erase[i]=zone*fade(-45,-33,dv)*fade(45,28,dv)
+  relax[i]=(right?25:22)*Math.max(0,1-t*t)**1.37
+  lashes[i]=fade(-22,-15,dv)*fade(22,16,dv)
   const dx=(u<240?u-164:u-390)/50,dy=(u<240?v-239:v-179)/21
   cheek[i]=.33*Math.max(0,1-dx*dx-dy*dy)*fade(255,244,v)
  }
@@ -102,7 +114,23 @@ function faceRig(art){
   for(let v=0;v<256;v++)for(let u=0;u<512;u++){
    const j=v*512+u,i=4*((v+354)*W+u+340),w=coverage[j]
    const b=cheek[j]*p.blush
-   if(w>0)for(let k=0;k<3;k++)dst[i+k]=blend(buf[i+k],patch[4*j+k],w)
+   if(w>0){
+    if(p.dream>0&&erase[j]>0){
+     const shift=relax[j]*p.dream,off=Math.floor(shift),f=shift-off
+     const l=j-512*off,sy=4*l
+     const cut=blend(lashes[l],lashes[l-512],f)
+     // Slide just the lash strip across clean skin. The crease fades away
+     // instead of stretching as the centre of the eyelid drops.
+     const tone=fade(222,133,blend(patch[sy],patch[sy-2048],f))
+     const take=cut*blend(1,tone,p.dream)
+     for(let k=0;k<3;k++){
+      const src=blend(patch[sy+k],patch[sy-2048+k],f)
+      const under=blend(patch[j*4+k],art.skin.data[j*4+k],fade(0,.29,p.dream))
+      const px=blend(patch[j*4+k],blend(under,src,take),erase[j])
+      dst[i+k]=blend(buf[i+k],px,w)
+     }
+    }else for(let k=0;k<3;k++)dst[i+k]=blend(buf[i+k],patch[j*4+k],w)
+   }
    if(b>0){
     dst[i]=blend(dst[i],255,b);dst[i+1]=blend(dst[i+1],94,b);dst[i+2]=blend(dst[i+2],99,b)
    }
@@ -143,7 +171,7 @@ function arm(p){
  const hold=(1-p.wave)*(1-p.cover)
  const dx=49*p.wave-87*p.cover+hold*(p.turn*.78+76*tilt+p.tap*8)
  const dy=-93*p.wave-3*p.cover+hold*(p.nod*.74+114*tilt+p.tap*8)+p.lift-p.shoulder*.44
- const ex=788+dx,ey=946+dy
+ const ex=788+dx-24*p.curl,ey=946+dy-77*p.curl
  const wx=ex-20*c+170*s,wy=ey-20*s-170*c
  const wave=p.wave>=.5
  const unfurl=fade(.49,.89,p.wave)
@@ -177,7 +205,13 @@ function gesture(x,y,a,art,p,dest,temp){
    let handY=394+v/s
    if(handY<joint)handY=joint+(handY-joint)/Math.cos(curl*(finger===3?.34:1.32))
    sample(art.palm,handX,handY,temp)
-  }else sample(art.point,88+u/a.narrow,206+v,temp)
+  }else if(p.curl>.65){
+   sample(art.resting,107+u/.73,158+v/.73,temp)
+  }else{
+   const fold=fade(.02,.66,p.curl)
+   const tip=Math.min(0,v+103)
+   sample(art.point,88+u/a.narrow+tip*.46*fold,206+v+tip*fold*3.1,temp)
+  }
   over(dest,temp)
  }
  const du=x-a.ex,dv=y-a.ey
@@ -193,6 +227,37 @@ function twinkle(x,y,cx,cy,r,gain,col){
  const w=unit(gain*(.26*fade(.82,0,Math.hypot(dx,dy))+fade(1.11,.78,shape)))
  col[3]+=w*(1-col[3]);col[0]=blend(col[0],255,w);col[1]=blend(col[1],251,w);col[2]=blend(col[2],201,w)
 }
+// Three staggered sleep marks float into the space above the laptop.
+// They share a breathing period and vanish before their trajectories wrap.
+function sleepMarks(p){
+ if(!p.dream)return []
+ return [0,1/3,2/3].map(offset=>{
+  const t=(p.phase+offset+.15)%1
+  const angle=(-14+12*Math.sin(6.283*t+.45))*radians
+  const size=12+26*t
+  return {x:265-208*t+12*Math.sin(6.283*t),y:309-203*t-9*Math.sin(12.566*t),
+   c:Math.cos(angle),s:Math.sin(angle),size,
+   opacity:p.dream*fade(0,.18,t)*fade(1,.74,t)}
+ })
+}
+function drawMark(x,y,m,pitch,col,transparent){
+ const dx=x-m.x,dy=y-m.y,r=m.size
+ if(Math.abs(dx)>2*r||Math.abs(dy)>2*r)return
+ const u=(m.c*dx+m.s*dy)/r,v=(-m.s*dx+m.c*dy)/r
+ const edge=Math.hypot(Math.max(0,Math.abs(u)-.83),Math.abs(v)-.86)
+ const t=unit(.5+(.86*v-.83*u)/(2*(.86*.86+.83*.83)))
+ const d=Math.min(edge,Math.hypot(u-(1-2*t)*.83,v+(1-2*t)*.86))*r
+ const aa=pitch*.72
+ const alpha=m.opacity*fade(.43*r+aa,.43*r-aa,d)
+ if(!alpha)return
+ const ink=fade(.235*r+aa,.235*r-aa,d)
+ const a=transparent?col[3]:1
+ const w=alpha/(alpha+(1-alpha)*a)
+ col[0]=blend(col[0],blend(255,43,ink),w)
+ col[1]=blend(col[1],blend(250,123+12*v,ink),w)
+ col[2]=blend(col[2],blend(225,115+13*v,ink),w)
+ col[3]+=alpha*(1-col[3])
+}
 export function makePlayer(art,width,view=cameras.stage){
  const height=Math.round(width*view[3]/view[2]),pitch=view[2]/width
  const output=new Uint8ClampedArray(width*height*4),col=new Float32Array(4),temp=new Float32Array(4)
@@ -201,7 +266,7 @@ export function makePlayer(art,width,view=cameras.stage){
  const X=new Float64Array(nx*ny),Y=new Float64Array(nx*ny)
  const originX=view[0]+pitch*.5-.5,originY=view[1]+pitch*.5-.5
  function render(p,transparent=false){
-  const sheet=update(p),a=arm(p)
+  const sheet=update(p),a=arm(p),marks=sleepMarks(p)
   for(let j=0,k=0;j<ny;j++)for(let i=0;i<nx;i++,k++){
    const xy=bind(originX+i*step*pitch,originY+j*step*pitch,p)
    X[k]=xy[0];Y[k]=xy[1]
@@ -226,6 +291,9 @@ export function makePlayer(art,width,view=cameras.stage){
      twinkle(sx,sy,890,216,47,p.spark,col)
      twinkle(tx,ty,249,354,39,p.spark,col)
      twinkle(tx,ty,215,389,16,p.spark*.9,col)
+    }
+    if(marks.length&&tx<340&&ty<370){
+     for(const m of marks)drawMark(tx,ty,m,pitch,col,transparent)
     }
     output[id]=col[0];output[id+1]=col[1];output[id+2]=col[2];output[id+3]=transparent?Math.round(col[3]*255):255
    }

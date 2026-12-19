@@ -1,18 +1,59 @@
 // All distances refer to the 1254 px source. Left/right are image directions.
-// A motion ends with no residual displacement, including secondary motion.
+// Gestures return to rest. The nap is a closed-eye loop with a separate lead-in.
 const ease=n=>{n=Math.max(0,Math.min(1,n));return n*n*(3-2*n)}
 const rise=(t,a,b)=>ease((t-a)/(b-a))
 const held=(t,a,b,c,d)=>rise(t,a,b)-rise(t,c,d)
 const bump=(t,a,b,c)=>held(t,a,b,b,c)
 const tau=2*Math.PI
+export const nap={enter:1.6,period:4.4,exit:1}
 export const clips=[
  ['show','连播',8],['hello','挥手招呼',2.45],['wink','俏皮眨眼',1.72],['debug','发现问题',2.54],
  ['think','点脸思考',2.58],['yes','想通了',2.26],['talk','认真讲解',2.72],
- ['laugh','捂嘴偷笑',2.25],['no','摇摇头',2.24],['sleep','困到惊醒',3.24]
+ ['laugh','捂嘴偷笑',2.25],['no','摇摇头',2.24],['sleep','困到惊醒',3.24],['nap','安静入睡',nap.period]
 ]
 export const rest={x:0,y:0,left:0,right:0,pupil:1,light:0,smile:0,browL:0,browR:0,bend:0,jaw:0,quiet:0,grin:0,
- tilt:0,turn:0,nod:0,lift:0,shoulder:0,laptop:0,point:0,tap:0,wave:0,wrist:0,spark:0,blush:0,cover:0,tail:0,bounce:0}
+ tilt:0,turn:0,nod:0,lift:0,shoulder:0,laptop:0,point:0,tap:0,wave:0,wrist:0,spark:0,blush:0,cover:0,tail:0,bounce:0,curl:0,dream:0,phase:0}
+// One breath. Shoulders rise before the head and the hair settles last.
+// Everything is periodic, including the phase used for the floating sleep marks.
+function breathe(t){
+ const phase=(t/nap.period%1+1)%1
+ const swell=d=>{
+  const u=((phase-d)+1)%1
+  return u<.405?rise(u,0,.405):rise(u,.975,.405)
+ }
+ const chest=swell(0),head=swell(.047),hair=swell(.103),swing=Math.sin(tau*phase)
+ return {...rest,left:1,right:1,quiet:.54,smile:0,blush:.54+.15*chest,
+  browL:4,browR:6,bend:2.1,tilt:9.1-1.1*head,turn:5-2*head,
+  nod:27-7*head,lift:14-6.5*chest,shoulder:-5+10*chest,laptop:-16+3*swell(.024),
+  tail:2.2*swing+4.2*(hair-head),bounce:5*(head-hair)+2.4*Math.sin(tau*(phase-.14)),
+  point:4-1.5*head,curl:1,dream:1,phase}
+}
+// On first selection the hand curls and the head settles onto it. In a
+// playlist, leave the pose gently before the next gesture. Export just breathe().
+export function napPose(t,playlist=false){
+ const u=t-nap.enter
+ if(u>=0&&(!playlist||u<=nap.period))return breathe(u)
+ const entering=u<0
+ const progress=entering?unitTime(t/nap.enter):unitTime(1-(u-nap.period)/nap.exit)
+ const p=breathe(u)
+ const weight=(a,b)=>rise(progress,a,b)
+ const settle=weight(.1,1),arm=weight(.06,.68),eyes=weight(.09,.74)
+ const dip=bump(progress,.48,.78,1)
+ for(const k of Object.keys(rest)){
+  if(k!=='phase')p[k]=rest[k]+(p[k]-rest[k])*settle
+ }
+ p.left=p.right=eyes
+ p.y=.74*held(progress,0,.27,.54,.91)
+ p.x=-.26*held(progress,0,.25,.5,.95)
+ p.curl=arm
+ p.dream=weight(.52,1)
+ p.nod+=4.2*dip
+ p.bounce-=3.1*dip
+ return p
+}
+const unitTime=x=>Math.max(0,Math.min(x,1))
 export function shot(key,t){
+ if(key==='nap')return breathe(t)
  const length=clips.find(c=>c[0]===key)[2]
  const p={...rest}
  const hold=(a,b,c,d)=>held(t,a,b,c,d), beat=(a,b,c)=>bump(t,a,b,c)
@@ -76,6 +117,7 @@ export function shot(key,t){
  return p
 }
 export function motion(key,t){
+ if(key==='nap')return breathe(t)
  if(key==='show'){
   const a=t<2.1?[0,2.1,'hello']:t<4.13?[2.1,4.13,'debug']:t<5.96?[4.13,5.96,'talk']:[5.96,8,'laugh']
   return motion(a[2],(t-a[0])/(a[1]-a[0])*clips.find(c=>c[0]===a[2])[2])

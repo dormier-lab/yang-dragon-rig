@@ -6,7 +6,7 @@ function unit(file,api){
  return 'const {'+api+'}=(()=>{\n'+src+'\nreturn {'+api+'}})();\n'
 }
 const textures=Object.fromEntries(Object.entries(paths).map(([k,f])=>[k,readFileSync(f).toString('base64')]))
-const js=unit('../eye/rig.mjs','makeRig')+unit('motion.mjs','clips,rest,motion')+
+const js=unit('../eye/rig.mjs','makeRig')+unit('motion.mjs','clips,rest,motion,nap,napPose')+
  unit('rig.mjs','cameras,makePlayer')+unit('apng.mjs','makeAnimation')+
  read('player.js').replace('/* IMAGE_DATA */',()=>JSON.stringify(textures))
 new Function(js)

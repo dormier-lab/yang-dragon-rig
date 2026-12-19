@@ -12,7 +12,7 @@ await Promise.all(Object.entries(data).map(async([name,src])=>{
  art[name]=ctx.getImageData(0,0,c.width,c.height)
 }))
 const stage=$('canvas'),ctx=stage.getContext('2d')
-const profiles=clips.slice(1),mid=[1.14,.63,.94,1.05,1.28,.97,.94,.62,1.68]
+const profiles=clips.slice(1),mid=[1.14,.63,.94,1.05,1.28,.97,.94,.62,1.68,.22]
 const wide=makePlayer(art,640,cameras.portrait),close=makePlayer(art,640,[171,138,932,932])
 const thumb=makePlayer(art,238,cameras.stage)
 const press=(id,on)=>$(id).setAttribute('aria-pressed',String(on))
@@ -23,8 +23,16 @@ function showPlay(){
  $('play').setAttribute('aria-label',playing?'暂停':'播放')
  $('play').innerHTML='<svg viewBox="0 0 24 24"><path d="'+(playing?'M5 4H10V20H5ZM14 4H19V20H14Z':'M6 3L21 12L6 21Z')+'"/></svg>'
 }
+function lengthOfClip(){
+ const [key,,duration]=profiles[index]
+ return key==='nap'?nap.enter+nap.period+(all?nap.exit:0):duration
+}
 function updateLabels(){
- const [,name,dt]=profiles[index]
+ const [key,name]=profiles[index],dt=lengthOfClip()
+ $('title').classList.toggle('sleeping',key==='nap')
+ if(!$('anim').disabled)$('hint').textContent=key==='nap'
+  ?'动图只导出熟睡的呼吸循环，不会反复睁眼。'
+  :'动图会保存当前动作的完整一轮，包含透明背景。'
  $('title').innerHTML='<b>'+format(index+1)+'</b>'+name
  $('seek').max=Math.round(dt*1000)
  press('all',all)
@@ -38,14 +46,18 @@ for(const [i,[key,label]] of profiles.entries()){
  const b=document.createElement('button')
  b.id='item'+i;b.className='card';b.setAttribute('aria-label',label)
  b.innerHTML='<small>'+format(i+1)+'</small><canvas aria-hidden="true" width="'+thumb.width+'" height="'+thumb.height+'"></canvas><span>'+label+'</span>'
+ if(key==='nap'){
+  b.classList.add('nap')
+  b.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/><path d="M17 3v5m-2.5-2.5h5"/></svg><kbd>0</kbd>')
+ }
  b.querySelector('canvas').getContext('2d').putImageData(new ImageData(thumb.draw(mid[i],key),thumb.width,thumb.height),0,0)
  b.onclick=()=>choose(i)
  $('actions').append(b)
 }
 function draw(){
- const [key,,duration]=profiles[index]
- let p=motion(key,clock)
- if(follow)p={...p,x:.86*x+.14*p.x,y:.86*y+.14*p.y}
+ const [key]=profiles[index],duration=lengthOfClip()
+ let p=key==='nap'?napPose(clock,all):motion(key,clock)
+ if(follow&&key!=='nap')p={...p,x:.86*x+.14*p.x,y:.86*y+.14*p.y}
  const renderer=zoom?close:wide
  ctx.putImageData(new ImageData(renderer.render(p,true),stage.width,stage.height),0,0)
  lastPose=p
@@ -59,9 +71,9 @@ function frame(ms){
  previous=ms
  if(playing){
   clock+=dt*speed
-  const d=profiles[index][2]
+  const d=lengthOfClip()
   if(clock>=d){
-   clock-=d
+   clock-=!all&&profiles[index][0]==='nap'?nap.period:d
    if(all){index=(index+1)%profiles.length;updateLabels()}
   }
   dirty=true
@@ -75,11 +87,15 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 function seek(t){
- clock=Math.max(0,Math.min(profiles[index][2],t))
+ clock=Math.max(0,Math.min(lengthOfClip(),t))
  playing=false;dirty=true;showPlay()
 }
 $('seek').oninput=e=>seek(Number(e.target.value)/1000)
-$('all').onclick=()=>{all=!all;playing=true;updateLabels()}
+$('all').onclick=()=>{
+ all=!all
+ if(clock>lengthOfClip())clock=0
+ playing=true;dirty=true;updateLabels()
+}
 $('play').onclick=()=>{playing=!playing;showPlay()}
 $('rate').onclick=()=>{
  speed=speed===1?.5:speed===.5?.25:1
@@ -100,7 +116,7 @@ stage.onpointerdown=point;stage.onpointermove=point
 stage.onpointerleave=()=>{px=py=0}
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return
- if(/^[1-9]$/.test(e.key)){choose(Number(e.key)-1);return}
+ if(/^[0-9]$/.test(e.key)){choose(e.key==='0'?9:Number(e.key)-1);return}
  if(e.target.tagName==='INPUT')return
  if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(clock+(e.key==='ArrowRight'?.05:-.05))}
