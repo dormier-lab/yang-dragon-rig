@@ -73,9 +73,8 @@ export function stance(t,onDesk=false,close=false){
  // The screen-left foot crosses in front of the planted right foot.
  const feet=[foot(false,1.89,2.45),foot(true,1.21,1.77)]
  return {x:projectX(bodyX),y:projectY(bodyY),scale:s*zoom,feet,rise,
-  hem:rise*(-.26*balance+12*(swingA-swingB)-6*landA+5*landB),
   lean:.022*balance+1.5*(swingA-swingB)-1.0*landA,
-  swing:.64*(swingA-swingB),shade:ramp(rise,0,.25),ground:projectY(ground)}
+  shade:ramp(rise,0,.25),ground:projectY(ground)}
 }
 // Lock the shoe below the cuff. The shin pivots around the ankle and
 // the upper leg meets the torso under the skirt.

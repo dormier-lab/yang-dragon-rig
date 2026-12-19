@@ -4,6 +4,7 @@ import {inflateSync,crc32} from 'node:zlib'
 import {clips,motion,rest,nap,napPose,walk,walkPose} from './motion.mjs'
 import {createRenderer} from './render.mjs'
 import {stance} from './stride.mjs'
+import {clothAt,hemAt,coatUV} from './cloth.mjs'
 import {makeAnimation} from './apng.mjs'
 
 const size=360, stride=4*size
@@ -117,6 +118,24 @@ for(let j=0;j<=100;j++){
  assert.ok(Math.abs(awake.asleep-p.asleep)<1e-8)
 }
 assert.ok(!sleeping.equals(Buffer.from(render(motion('nap',1.8),true))))
+// Seated support, waistband pin, clearance and local lift over a raised knee.
+assert.equal(clothAt(0).drop,0)
+assert.equal(clothAt(walk.cycle).drop,0)
+const settledCloth=clothAt(4)
+assert.ok(settledCloth.drop>100 && settledCloth.drop<130)
+assert.ok(coatUV(850,1220,settledCloth)[0]>930,'coat did not draw inward')
+for(let i=0;i<=Math.round(walk.cycle*120);i++){
+ const t=i/120,w=stance(t,true),c=clothAt(t)
+ assert.deepEqual(coatUV(574,1027,c),[574,1027])
+ assert.ok(Number.isFinite(c.sway))
+ const clearance=Math.max(0,w.ground-w.y-1248)
+ for(const h of [c.drop,...c.hem])assert.ok(h>=-1e-6 && h<=clearance+1e-6,'skirt clearance at '+t)
+}
+for(const t of [1.52,2.18]){
+ const c=clothAt(t)
+ assert.ok(hemAt(c,650)<hemAt(c,335)-30,'skirt should lift locally over the knee')
+ assert.ok(Math.abs(hemAt(clothAt(t+.34),650)-settledCloth.drop)<2,'hem did not settle')
+}
 // The nearer leg passes in front on the first step, then the farther
 // one passes behind. Test contact in screen space, including window travel.
 for(const desk of [true,false]){

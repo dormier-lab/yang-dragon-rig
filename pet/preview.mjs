@@ -8,9 +8,9 @@ import {motion,walk} from '../actions/motion.mjs'
 const detail=process.argv.includes('--detail'),out=process.argv.indexOf('--out')
 const file=out>0?process.argv[out+1]:new URL(detail?'walk-detail.gif':'walk.gif',import.meta.url)
 const width=520,height=detail?320:420,n=width*height
-const side=detail?1000:420,aa=detail?1:2,source=side*aa
+const side=detail?800:420,aa=detail?1:2,source=side*aa
 const frameCount=Math.round(24*walk.cycle)
-const first=detail?14:0,end=detail?75:frameCount
+const first=detail?4:0,end=detail?75:frameCount
 const ticks=i=>Math.round((detail?250:100)*walk.cycle*i/frameCount)
 const unit=x=>Math.min(1,Math.max(0,x))
 const mix=(x,y,t)=>x+(y-x)*unit(t)
