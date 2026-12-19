@@ -94,6 +94,9 @@ for(let j=0;j<=256;j++){
  assert.equal(p.right,1)
  assert.equal(p.jaw,0)
  assert.equal(p.curl,1)
+ assert.equal(p.asleep,1)
+ assert.equal(p.drowsy,1)
+ assert.equal(p.blush,0)
  const next=napPose(nap.enter+t+8*nap.period)
  for(const k of Object.keys(p)){
   if(k!=='phase')assert.ok(Math.abs(next[k]-p[k])<1e-8,'nonperiodic '+k)
@@ -102,7 +105,15 @@ for(let j=0;j<=256;j++){
 for(let j=0;j<=100;j++){
  const p=napPose(nap.enter*j/100,true)
  assert.equal(p.jaw,0)
- if(j>0)assert.ok(p.left>=napPose(nap.enter*(j-1)/100,true).left)
+ if(j>0){
+  const before=napPose(nap.enter*(j-1)/100,true)
+  assert.ok(p.left>=before.left)
+  assert.ok(p.asleep>=before.asleep)
+ }
+ if(p.asleep===1)assert.equal(p.left,1)
+ if(p.asleep>0)assert.ok(p.left>.8)
+ const awake=napPose(finish+(1-j/100)*nap.exit,true)
+ assert.ok(Math.abs(awake.asleep-p.asleep)<1e-8)
 }
 assert.ok(!sleeping.equals(Buffer.from(render(motion('nap',1.8),true))))
 for(const [key,,duration] of clips.slice(1)){

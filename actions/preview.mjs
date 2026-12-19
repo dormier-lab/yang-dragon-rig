@@ -5,11 +5,12 @@ import {createRenderer} from './render.mjs'
 
 import {clips,motion} from './motion.mjs'
 const grid=process.argv.includes('--grid'),wake=process.argv.includes('--wake')
-const nap=process.argv.includes('--nap')
+const detail=process.argv.includes('--nap-close')
+const nap=process.argv.includes('--nap')||detail
 if([grid,wake,nap].filter(Boolean).length>1)throw Error('Choose a single preview')
-const file=grid?'nine.gif':wake?'wake.gif':nap?'nap.gif':'preview.gif'
-const width=Number(process.env.GIF_WIDTH??(grid?648:wake?512:nap?440:408))
-const fps=Number(process.env.GIF_FPS??(grid||wake?20:16))
+const file=grid?'nine.gif':wake?'wake.gif':detail?'nap-close.gif':nap?'nap.gif':'preview.gif'
+const width=Number(process.env.GIF_WIDTH??(grid?648:detail?544:wake?512:nap?440:408))
+const fps=Number(process.env.GIF_FPS??(grid||wake||nap?20:16))
 if(!Number.isInteger(width)||width<4||width>65535) throw Error('Invalid GIF_WIDTH')
 if(!Number.isInteger(fps)||fps<1||fps>50) throw Error('GIF_FPS must be an integer from 1 to 50')
 const duration=grid?3.2:wake||nap?clips.find(c=>c[0]===(nap?'nap':'sleep'))[2]:8,count=Math.round(duration*fps),budget=8_900_000
@@ -35,7 +36,7 @@ function mosaic(){
   return board
  }}
 }
-const scene=grid?mosaic():createRenderer(width,wake?'face':nap?'portrait':'stage')
+const scene=grid?mosaic():createRenderer(width,wake?'face':detail?'dozing':nap?'portrait':'stage')
 const {height}=scene,draw=wake||nap?t=>scene.draw(t,nap?'nap':'sleep'):scene.draw
 if(!Number.isInteger(height)||height<1||height>65535) throw Error('Invalid renderer height')
 const size=width*height

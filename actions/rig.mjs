@@ -1,7 +1,7 @@
 import {makeRig} from '../eye/rig.mjs'
 import {motion,rest} from './motion.mjs'
 
-export const cameras={portrait:[-64,-64,1382,1382],stage:[92,98,1084,813],face:[237,230,800,600]}
+export const cameras={portrait:[-64,-64,1382,1382],stage:[92,98,1084,813],face:[237,230,800,600],dozing:[284,262,752,564]}
 const unit=x=>Math.max(0,Math.min(1,x))
 const soft=x=>(x=unit(x),x*x*(3-2*x))
 const fade=(lo,hi,x)=>soft((x-lo)/(hi-lo))
@@ -26,11 +26,13 @@ function brows(sheet,p){
  const pixels=sheet.data
  // Keep eyebrow roots attached to the eye sockets, with independent tails.
  for(const side of [0,1]){
-  const x0=side?607:411,span=side?111:94
+  const x0=Math.round(blend(side?607:411,side?634:411,p.drowsy))
+  const span=Math.round(blend(side?111:94,side?122:98,p.drowsy))
   for(let n=0;n<span;n++){
    const t=n/span,s=Math.sin(Math.PI*t)
    const curve=side?385-55*t-14*s:405+5*t-12*s
-   const y=curve+(side?p.browR:p.browL)+p.bend*(side?.5-t:t-.5)
+   const relaxed=side?424-10*t-9*s:482-36*t-6*s
+   const y=blend(curve+(side?p.browR:p.browL)+p.bend*(side?.5-t:t-.5),relaxed,p.drowsy)
    const radius=(side?1.88:2.5)*Math.pow(s,.76)+.13
    for(let j=Math.floor(y-4);j<y+4;j++){
     const m=fade(radius+1,radius-.6,Math.abs(j-y))*.92
@@ -44,18 +46,18 @@ function speak(sheet,art,p,color){
  const jaw=unit(p.jaw),quiet=unit(p.quiet)
  // The small opening has its own painted mouth. Change shape between
  // syllables, while the lips are together, instead of squeezing the smile.
- const half=blend(36.8*(1+.12*p.grin),24,quiet)
- const angle=(-19.5+quiet*3)*radians,c=Math.cos(angle),s=Math.sin(angle)
+ const half=blend(blend(36.8*(1+.12*p.grin),24,quiet),12.2,p.drowsy)
+ const angle=blend(-19.5+quiet*3,-11,p.drowsy)*radians,c=Math.cos(angle),s=Math.sin(angle)
  const small=fade(.26,.78,quiet)
  const depth=blend(jaw*51,Math.min(18,jaw*30),small)
  const open=fade(.015,.16,jaw)
  for(let y=546;y<=645;y++)for(let x=565;x<699;x++){
-  const dx=x-629,dy=y-581
+  const dx=x-629+8*p.drowsy,dy=y-581-10*p.drowsy
   const u=(dx*c+dy*s)/half,v=dy*c-dx*s
   if(Math.abs(u)>1.12)continue
   const a=Math.max(0,1-u*u)
   const smile=(1-jaw)*10.4*a+(1.6-2.7*p.grin)*u-1.6*jaw
-  const seam=blend(smile,7.3-2.4*a+.6*u,quiet)
+  const seam=blend(blend(smile,7.3-2.4*a+.6*u,quiet),-.42*a,p.drowsy)
   const cap=seam-.31*depth*small*a
   const i=4*(y*sheet.width+x)
   if(open>0&&small<1){
@@ -77,15 +79,24 @@ function speak(sheet,art,p,color){
   if(line>0)stamp(pixels,i,lip,line*(1-.15*jaw))
  }
 }
+// Displacement of the painted lash centre line from the blink to the
+// sleeping pose, sampled at ten-pixel intervals in the 512 x 256 crop.
+const leftLid=[0,0,0,0,0,0,0,4,6,9,14,16,16,15,8,1,-7,-10,0]
+const rightLid=[0,-9,-4,3,9,15,18,18,16,15,9,8,1,-1,-9,-9,0,0]
+function napTransition(u,v){
+ const right=u>256,rail=right?rightLid:leftLid
+ const t=(u-(right?300:40))/10
+ if(t<0||t>=rail.length-1)return 0
+ const i=t|0
+ const axis=right?129-.12*(u-370):180-.18*(u-150)
+ return blend(rail[i],rail[i+1],t-i)*fade(45,16,Math.abs(v-axis))
+}
 function faceRig(art){
  const figure=art.figure,buf=figure.data,W=figure.width
  const sheet={width:W,height:figure.height,data:new Uint8ClampedArray(buf)},temp=new Float32Array(4)
  const eyes=makeRig(art.open.data,art.closed.data,art.skin.data)
  const coverage=new Float32Array(512*256),cheek=new Float32Array(coverage.length)
- // Let the resting lash line curve down. Keep the corners, hair and cheek
- // outside this strip fixed, even during the last part of the blink.
- const relax=new Float32Array(coverage.length)
- const erase=new Float32Array(coverage.length),lashes=new Float32Array(coverage.length)
+ const shift=new Float32Array(coverage.length),matte=new Float32Array(coverage.length)
  for(let v=0;v<256;v++)for(let u=0;u<512;u++){
   const i=v*512+u
   let w=fade(5,32,u)*fade(502,480,u)*fade(9,24,v)*fade(249,231,v)
@@ -94,48 +105,57 @@ function faceRig(art){
   if(u>237&&u<356)w*=fade(209,191,v)
   if(u>348)w*=fade(224,205,v)
   coverage[i]=w
-  const right=u>245
-  const t=right?(u-370)/73:(u-156)/64
-  const base=right?124-.13*(u-374)+.004*(u-374)**2:168-.23*(u-158)+.0037*(u-158)**2
-  const dv=v-base
-  const zone=fade(1,.76,Math.abs(t))
-  erase[i]=zone*fade(-45,-33,dv)*fade(45,28,dv)
-  relax[i]=(right?25:22)*Math.max(0,1-t*t)**1.37
-  lashes[i]=fade(-22,-15,dv)*fade(22,16,dv)
   const dx=(u<240?u-164:u-390)/50,dy=(u<240?v-239:v-179)/21
   cheek[i]=.33*Math.max(0,1-dx*dx-dy*dy)*fade(255,244,v)
+  shift[i]=napTransition(u,v)
+  const lip=fade(42,22,Math.abs(u-281))
+  // The reference crop includes a fingertip. Leave the rigged hand in front.
+  const finger=fade(52,26,Math.abs(u-387))*fade(202,223,v)
+  matte[i]=fade(6,42,u)*fade(504,460,u)*fade(3,27,v)*fade(255,222+21*lip,v)*(1-finger)
+ }
+ const dst=sheet.data,paint=art.slumber.data
+ // Keep a clean copy of the closing eyes while sampling neighbouring rows.
+ const blink=new Uint8ClampedArray(4*coverage.length)
+ function settle(f){
+  if(f<1)for(let v=0;v<256;v++){
+   const k=((v+354)*W+340)*4
+   blink.set(dst.subarray(k,k+2048),2048*v)
+  }
+  for(let v=0;v<256;v++)for(let u=0;u<512;u++){
+   const j=v*512+u,i=4*((v+354)*W+u+340),w=matte[j]
+   if(!w)continue
+   if(f===1){
+    for(let k=0;k<3;k++)dst[i+k]=blend(buf[i+k],paint[4*j+k],w)
+    continue
+   }
+   const yA=v-f*shift[j],yB=v+(1-f)*shift[j]
+   const a=4*((yA|0)*512+u),b=4*((yB|0)*512+u)
+   for(let k=0;k<3;k++){
+    const current=blend(blink[a+k],blink[a+2048+k],yA-(yA|0))
+    const target=blend(paint[b+k],paint[b+2048+k],yB-(yB|0))
+    dst[i+k]=blend(current,blend(buf[i+k],target,w),f)
+   }
+  }
  }
  return function update(p){
-  const dst=sheet.data,patch=eyes.render(p)
   for(let v=307;v<=651;v++){
    const start=(W*v+334)*4
    dst.set(buf.subarray(start,start+524*4),start)
   }
+  // The new sleeping drawing includes both brows, lashes, cheeks and lips.
+  // Never draw the procedural smile or a second set of lashes on top.
+  if(p.asleep===1){settle(1);return sheet}
+  const patch=eyes.render(p)
   for(let v=0;v<256;v++)for(let u=0;u<512;u++){
    const j=v*512+u,i=4*((v+354)*W+u+340),w=coverage[j]
    const b=cheek[j]*p.blush
-   if(w>0){
-    if(p.dream>0&&erase[j]>0){
-     const shift=relax[j]*p.dream,off=Math.floor(shift),f=shift-off
-     const l=j-512*off,sy=4*l
-     const cut=blend(lashes[l],lashes[l-512],f)
-     // Slide just the lash strip across clean skin. The crease fades away
-     // instead of stretching as the centre of the eyelid drops.
-     const tone=fade(222,133,blend(patch[sy],patch[sy-2048],f))
-     const take=cut*blend(1,tone,p.dream)
-     for(let k=0;k<3;k++){
-      const src=blend(patch[sy+k],patch[sy-2048+k],f)
-      const under=blend(patch[j*4+k],art.skin.data[j*4+k],fade(0,.29,p.dream))
-      const px=blend(patch[j*4+k],blend(under,src,take),erase[j])
-      dst[i+k]=blend(buf[i+k],px,w)
-     }
-    }else for(let k=0;k<3;k++)dst[i+k]=blend(buf[i+k],patch[j*4+k],w)
-   }
+   if(w>0)for(let k=0;k<3;k++)dst[i+k]=blend(buf[i+k],patch[4*j+k],w)
    if(b>0){
     dst[i]=blend(dst[i],255,b);dst[i+1]=blend(dst[i+1],94,b);dst[i+2]=blend(dst[i+2],99,b)
    }
   }
   brows(sheet,p);speak(sheet,art,p,temp)
+  if(p.asleep>0)settle(p.asleep)
   return sheet
  }
 }

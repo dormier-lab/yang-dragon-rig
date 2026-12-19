@@ -12,7 +12,7 @@ export const clips=[
  ['laugh','捂嘴偷笑',2.25],['no','摇摇头',2.24],['sleep','困到惊醒',3.24],['nap','安静入睡',nap.period]
 ]
 export const rest={x:0,y:0,left:0,right:0,pupil:1,light:0,smile:0,browL:0,browR:0,bend:0,jaw:0,quiet:0,grin:0,
- tilt:0,turn:0,nod:0,lift:0,shoulder:0,laptop:0,point:0,tap:0,wave:0,wrist:0,spark:0,blush:0,cover:0,tail:0,bounce:0,curl:0,dream:0,phase:0}
+ tilt:0,turn:0,nod:0,lift:0,shoulder:0,laptop:0,point:0,tap:0,wave:0,wrist:0,spark:0,blush:0,cover:0,tail:0,bounce:0,curl:0,dream:0,phase:0,drowsy:0,asleep:0}
 // One breath. Shoulders rise before the head and the hair settles last.
 // Everything is periodic, including the phase used for the floating sleep marks.
 function breathe(t){
@@ -22,7 +22,7 @@ function breathe(t){
   return u<.405?rise(u,0,.405):rise(u,.975,.405)
  }
  const chest=swell(0),head=swell(.047),hair=swell(.103),swing=Math.sin(tau*phase)
- return {...rest,left:1,right:1,quiet:.54,smile:0,blush:.54+.15*chest,
+ return {...rest,left:1,right:1,quiet:.76,smile:0,blush:0,drowsy:1,asleep:1,
   browL:4,browR:6,bend:2.1,tilt:9.1-1.1*head,turn:5-2*head,
   nod:27-7*head,lift:14-6.5*chest,shoulder:-5+10*chest,laptop:-16+3*swell(.024),
   tail:2.2*swing+4.2*(hair-head),bounce:5*(head-hair)+2.4*Math.sin(tau*(phase-.14)),
@@ -47,6 +47,9 @@ export function napPose(t,playlist=false){
  p.x=-.26*held(progress,0,.25,.5,.95)
  p.curl=arm
  p.dream=weight(.52,1)
+ // Relax the brows and lips first, then settle the lashes as the eyes close.
+ p.drowsy=weight(.05,.70)
+ p.asleep=weight(.584,.813)
  p.nod+=4.2*dip
  p.bounce-=3.1*dip
  return p

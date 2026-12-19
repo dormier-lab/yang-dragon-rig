@@ -1,6 +1,6 @@
 # 小泱的十个动作
 
-[下载互动版 index.html](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/actions/index.html) · [8 秒近景](preview.gif) · [困到惊醒近景](wake.gif) · [安静入睡](nap.gif) · [眼部实验](../eye/)
+[下载互动版 index.html](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/actions/index.html) · [8 秒近景](preview.gif) · [困到惊醒近景](wake.gif) · [安静入睡](nap.gif) · [睡脸近景](nap-close.gif) · [眼部实验](../eye/)
 
 下载后直接用浏览器打开。网页内置画稿和动作，不需要联网、摄像头或麦克风。可以先顺着 3、4、5 看一遍，小泱会瞥一眼电脑，点着脸想一会儿，然后笑着点两下头。
 
@@ -35,7 +35,7 @@
 
 ## 画稿和动作
 
-沿用绿眸、银发侧辫和笔记本电脑的桌面形象。用生图模型补绘被手臂遮住的区域、嘴形和手势，整理为 `textures/` 下的主体、笑嘴、微张嘴、点脸手、手掌、托脸手和袖子七张透明贴图。眼部继续使用 [上一版的画稿和绑定](../eye/)。
+沿用绿眸、银发侧辫和笔记本电脑的桌面形象。用生图模型补绘被手臂遮住的区域、嘴形和手势，整理为 `textures/` 下的主体、笑嘴、微张嘴、点脸手、手掌、托脸手和袖子七张透明贴图。睁眼和眨眼使用 [眼部实验的画稿和绑定](../eye/)。熟睡时使用单独绘制的 [睡脸贴图](textures/slumber.png)。闭眼前眉毛和嘴角先放松，睫毛逐渐下垂。熟睡后由贴图完整呈现眉眼和嘴形。
 
 `motion.mjs` 控制每段的时间、视线、眼睑、眉毛、口型和身体姿态。`rig.mjs` 以颈部为转动中心，分区控制头发、躯干和电脑，单独处理手肘、手腕、手指与袖口遮挡。连播时，所有动作从同一个姿势开始并回到该姿势。单独播放第十段时，时间轴从 6.0 秒回到 1.6 秒，跳过入睡过程。熟睡时视线跟随暂停，切换到其他动作后恢复。
 
@@ -54,7 +54,8 @@ node actions/preview.mjs
 node actions/preview.mjs --grid
 node actions/preview.mjs --wake
 node actions/preview.mjs --nap
+node actions/preview.mjs --nap-close
 node actions/test.mjs
 ```
 
-`bundle.mjs` 将脚本与画稿写进网页。四个预览命令分别生成近景短片、九宫格、惊醒近景和熟睡循环 GIF。测试会检查十段动作的首尾姿势、熟睡时的闭眼状态和透明边界，再把导出的 APNG 逐帧解码，对照原始 RGBA 数据的校验值。
+`bundle.mjs` 将脚本与画稿写进网页。五个预览命令分别生成近景短片、九宫格、惊醒近景、熟睡全身和睡脸近景 GIF。测试会检查十段动作的首尾姿势、熟睡时的闭眼状态和透明边界，再把导出的 APNG 逐帧解码，对照原始 RGBA 数据的校验值。
