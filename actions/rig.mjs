@@ -1,7 +1,7 @@
 import {makeRig} from '../eye/rig.mjs'
 import {motion,rest} from './motion.mjs'
 import {stance,groundLayer} from './stride.mjs'
-import {clothAt,coatUV,drawSkirt} from './cloth.mjs'
+import {clothAt,coatUV,drawSkirt,hemAt} from './cloth.mjs'
 
 export const cameras={desk:[-263,-458,1780,1780],portrait:[-64,-64,1382,1382],stage:[92,98,1084,813],face:[237,230,800,600],dozing:[284,262,752,564]}
 const unit=x=>Math.max(0,Math.min(1,x))
@@ -165,33 +165,28 @@ function faceRig(art){
 // Rotations in artwork space. Pelvis, rib cage and skull have their
 // own pivots. A single articulated pose drives the hand, the costume,
 // and the separately painted laptop, in every camera.
-function skeleton(p){
+function skeleton(p,w){
  const roll=(p.roll||0)*radians,hip=(p.hip||0)*radians
  const dx=p.bendX||0,dy=p.compress||0
  const c=Math.cos(roll),s=Math.sin(roll)
  // The neck absorbs lateral roll on each step. The head continues
  // forward while the shoulders counter-rotate under the weight.
- const facing=p.facing||0
- const nx=dx+343*s*(1-.56*facing)+44*(c-1),ny=dy+44*s+343*(1-c)
- const armX=.78*dx+172*s,armY=.8*dy+170*s
+ const facing=p.facing||0,up=w?.rise||0
+ // Stand the seated drawing upright about the waist. The bow and the
+ // belt are offset in the illustration. Align their centres first,
+ // then articulate the shoulder line and neck from the same spine.
+ const pelvis=22*up,shoulders=-18*up+12*facing
+ const neck=shoulders+dx+343*s*(1-.54*up)
+ const nx=neck+44*(c-1),ny=dy+44*s+343*(1-c)
+ const armX=shoulders+.78*dx+172*s,armY=.8*dy+170*s
  const book=(p.laptop*.13+.32*(p.roll||0)+.03*(p.lagY||0))*radians
- return {roll,hip,facing,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
-  bx:231+85*facing+.83*dx+168*s+.62*(p.lagX||0)+.24*p.laptop,
+ return {roll,hip,facing,up,pelvis,shoulders,dx,dy,nx,ny,armX,armY,hc:Math.cos(hip),hs:Math.sin(hip),
+  bx:231+38*facing+armX+.62*(p.lagX||0)+.24*p.laptop,
   by:898+.78*dy-162*s-p.laptop+.57*(p.lagY||0)-.5*p.shoulder,
   bc:Math.cos(book),bs:Math.sin(book)}
 }
 // Inverse skinning on a regular control lattice. The spine blends into
 // a rotating neck, then into a separate mass for the hair behind the ears.
-// Inverse projection of a shallow elliptical section about its vertical
-// axis. Each section has its own radius and depth. The face leads the
-// turn, the fabric around the rib cage rotates less, the rear hair lags.
-function yawOffset(x,radius,depth,amount){
- const q=x/radius
- if(Math.abs(q)>=1.18)return 0
- const k=depth*amount/radius
- const z=Math.sqrt(Math.max(0,1+k*k-q*q))
- return radius*k*(z+q*k)/(1+k*k)*fade(1.09,.79,Math.abs(q))
-}
 function bind(tx,ty,p,w,cloth,b){
  const hip=fade(864,1044,ty)
  if(hip&&b.hip){
@@ -208,17 +203,20 @@ function bind(tx,ty,p,w,cloth,b){
  const lock=fade(181,74,ty)*fade(425,517,tx)*fade(710,619,tx)
  const spine=fade(1035,726,ty)*(1-.42*back)
  const turn=b.roll*spine
- const side=tx-574-b.dx*spine,high=ty-1027-b.dy*spine
+ const line=blend(b.pelvis,b.shoulders,spine)*fade(1250,1064,ty)
+ const side=tx-574-b.dx*spine-line,high=ty-1027-b.dy*spine
  const ca=Math.cos(turn),sa=Math.sin(turn)
- const turnBody=b.facing?yawOffset(side,303,57,b.facing)*chest:0
- const bodyX=574+ca*side+sa*high-turnBody,bodyY=1027+ca*high-sa*side
+ const bodyX=574+ca*side+sa*high,bodyY=1027+ca*high-sa*side
  const tilt=-(p.tilt+.26*(p.roll||0))*radians
  const c=Math.cos(tilt),s=Math.sin(tilt)
  const face=fade(285,172,Math.abs(tx-606-b.nx))*fade(668,548,ty-b.ny)*fade(245,400,ty-b.ny)
  const bend=face*(1-(tx-b.nx-615)**2/136900)
  const vx=tx-621-b.nx-p.turn*(.57+.45*bend),vy=ty-670-b.ny-p.nod*(.57+.43*bend)
- const faceDepth=b.facing?yawOffset(vx,418,86,b.facing)*fade(58,350,ty)*(1-.65*back):0
- const headX=621+c*vx-s*vy-faceDepth,headY=670+s*vx+c*vy
+ // One rigid coordinate frame covers both eyes, cheeks and chin.
+ // Give the outer curls parallax without compressing the far eye.
+ const jaw=fade(354,237,Math.abs(vx))*fade(132,353,ty)
+ const faceDepth=b.facing*(9+19*jaw)
+ const headX=621+c*(vx-faceDepth)-s*vy,headY=670+s*(vx-faceDepth)+c*vy
  const curl=fade(945,795,ty)*hair
  const swing=22*b.facing*curl+p.tail*(curl*.87+braid*1.25+lock)+(p.lagX||0)*(-.63*curl+.18*braid)
  const x=blend(bodyX,headX,skull)+swing
@@ -233,7 +231,7 @@ function arm(p,b){
  const hold=(1-p.wave)*(1-p.cover)*(1-(p.release||0))
  const dx=49*p.wave-87*p.cover+hold*(p.turn*.78+76*tilt+p.tap*8)
  const dy=-93*p.wave-3*p.cover+hold*(p.nod*.74+114*tilt+p.tap*8)+p.lift-p.shoulder*.44
- const ex=788+dx+p.slide*12-24*p.curl+blend(b.armX,b.nx,hold)+(p.swingX||0)
+ const ex=788+dx+31*b.up+p.slide*12-24*p.curl+blend(b.armX,b.nx,hold)+(p.swingX||0)
  const ey=946+dy+p.slide*106-77*p.curl*hold+blend(b.armY,b.ny,hold)+(p.swingY||0)
  const wx=ex-20*c+170*s,wy=ey-20*s-170*c
  const wave=p.wave>=.5
@@ -243,7 +241,7 @@ function arm(p,b){
  const narrow=wave?.69+.31*unfurl:1-.09*fade(.29,.49,p.wave)
  // Use the nearest painted pose and rotate only through the residual
  // angle at the elbow. The long cuff swings more slowly than the hand.
- const ax=721+23*b.facing+.82*b.dx+218*Math.sin(b.roll),ay=797+.83*b.dy+156*Math.sin(b.roll)-.42*p.shoulder
+ const ax=721+11*b.up+b.armX+46*Math.sin(b.roll),ay=797+.83*b.dy+156*Math.sin(b.roll)-.42*p.shoulder
  const reach=Math.max(55,Math.hypot(ex-ax,ey-ay)),ux=(ex-ax)/reach,uy=(ey-ay)/reach
  const join=fade(.06,.32,(p.release||0)+p.wave)
  const sweep=arc+p.wave*39
@@ -316,14 +314,14 @@ function gesture(x,y,a,art,p,dest,temp){
 // Two planes share the same hinge. Project the base and the lid separately
 // so the raised edge follows a circular arc even as the wrists turn.
 function device(p,b){
- const lap=p.lap,tuck=p.tuck,loose=p.loose
- const tilt=Math.atan2(b.bs,b.bc)*(1-lap)-.105*tuck-.074*b.facing
+ const lap=p.lap,tuck=p.tuck,loose=p.loose,book=p.book||0,hug=p.hug||0
+ const tilt=Math.atan2(b.bs,b.bc)*(1-lap)-.105*tuck-.074*b.facing-.15*hug
  const c=Math.cos(tilt),s=Math.sin(tilt)
- const x=blend(b.bx-8+156*tuck,524,lap)
- const y=blend(b.by-22-12*tuck,1120,lap)
- const width=241+93*lap+51*tuck-23*b.facing,rise=32-24*lap-10*tuck
+ const x=blend(b.bx-8+156*tuck+266*hug,524,lap)
+ const y=blend(b.by-22-12*tuck+84*book+4*hug,1120,lap)
+ const width=241+93*lap+51*tuck-23*b.facing-12*hug,rise=32-24*lap-10*tuck
  const X=width*c-rise*s,Y=width*s+rise*c
- const U=148-88*lap-48*tuck,V=-42-43*lap-18*tuck
+ const U=blend(148-88*lap-48*tuck,3,book),V=blend(-42-43*lap-18*tuck,-184,book)
  function plane(u,v){
   const A=c*u-s*v,B=c*v+s*u,det=X*B-Y*A
   return {i:B/det,j:-A/det,k:-Y/det,l:X/det}
@@ -333,11 +331,11 @@ function device(p,b){
  // Foreshorten the forearm while the palm turns over the left corner.
  const reach=fade(.15,.95,loose)
  const forearm=.95-.74*reach,elbow=305-10*reach
- const angle=tilt+.55*tuck-.16*lap
- const hx=x-6-38*tuck-105*lap-36*loose,hy=y+22-11*lap
+ const angle=tilt+.55*tuck+.32*b.up-.16*lap-.28*hug
+ const hx=x-6-47*tuck-42*hug-105*lap-36*loose,hy=y+22-11*lap
  const brace=Math.atan2(hy-989,hx-elbow)
  const span=Math.max(130,Math.hypot(hx-elbow,hy-989))
- return {x,y,base,lid,lap,tuck,loose,elbow,rc:Math.cos(forearm),rs:Math.sin(forearm),
+ return {x,y,base,lid,lap,tuck,loose,elbow,up:b.up,ax:420+b.armX,ay:788+b.armY,rc:Math.cos(forearm),rs:Math.sin(forearm),
   length:.39+.28*reach,restY:989-.36*p.shoulder+15*reach,
   hx,hy,span,uc:Math.cos(brace),us:Math.sin(brace),hc:Math.cos(angle),hs:Math.sin(angle)}
 }
@@ -351,6 +349,13 @@ function chassis(plane,x,y,lid,tint,atlas,col,tmp){
 function carry(x,y,d,p,art,dest,tmp){
  if(x>870||y<398||y>1310||x< -125)return
  const dx=x-d.x,dy=y-d.y,atlas=art.hinge
+ // Connect the carrying elbow to the near shoulder behind the laptop.
+ if(d.up&&x<595&&x>135&&y>630&&y<1100){
+  const v=(y-d.ay)/Math.max(92,d.hy+115-d.ay)
+  const u=x-blend(d.ax,d.hx+3,v)
+  sample(art.upper,108-1.6*u,57+267*v,tmp)
+  over(dest,tmp,d.up)
+ }
  if(d.lap>.12&&x<538&&y>668&&y<1110){
   // The upper sleeve stays between the shoulder and the supported elbow.
   const v=(y-791)/205
@@ -383,7 +388,7 @@ function carry(x,y,d,p,art,dest,tmp){
   const a=x-d.hx,b=y-d.hy
   let u=217+d.hc*a+d.hs*b,v=d.hc*b-d.hs*a
   if(v>0){
-   v/=1-.71*d.lap-.15*d.tuck
+   v/=1-.71*d.lap-.15*d.tuck-.10*d.up
    const w=fade(22,237,v)
    u+=w*(.47*(p.lagX||0)-.7*p.tail+.31*(p.bendX||0))
    v+=w*(.42*(p.lagY||0)-.4*p.bounce)
@@ -440,6 +445,62 @@ function drawMark(x,y,m,pitch,col,transparent){
  col[2]=blend(col[2],blend(225,115+13*v,ink),w)
  col[3]+=alpha*(1-col[3])
 }
+// The three walking views are drawn from their own angles. Coordinates
+// are (spine x, neck y) in the source cel, then the image scale and crop.
+// Knees and shoes remain in the common ground frame across drawing changes.
+const views=[
+ null,
+ {x:341,y:343,s:1.85,lo:0,hi:760,angle:0},
+ {x:1285,y:348,s:1.84,lo:787,hi:1499,angle:.51},
+ {x:630,y:494,s:1.37,lo:1,hi:929,angle:1}
+]
+function turnBind(x,y,p,c,b,view){
+ // A short spine rotates about the belt, the skull counterbalances at the
+ // base of the neck. Use a single transform over the whole face.
+ const waist=fade(892,1065,y),skull=fade(782,594,y)
+ const side=view.angle
+ const turn=p.pivot-side
+ const drive=b.dx*.55+34*turn
+ const roll=b.roll*.9
+ const collarX=600+drive+356*Math.sin(roll)
+ const collarY=664+.76*b.dy+356*(1-Math.cos(roll))
+ const chestX=x-600-drive,chestY=y-1020-.76*b.dy
+ const headAngle=(p.tilt-6.6*side)*radians*.83+.24*roll
+ const hx=x-collarX-76*turn,hy=y-collarY-.83*p.nod-p.lift
+ const cx=chestX*Math.cos(roll)+chestY*Math.sin(roll)
+ const cy=chestY*Math.cos(roll)-chestX*Math.sin(roll)+356
+ const dx=x-600,dy=y-1020
+ let u=blend(cx,b.hc*dx+b.hs*dy,waist)
+ let v=blend(cy,356+b.hc*dy-b.hs*dx,waist)
+ u=blend(u,hx*Math.cos(headAngle)+hy*Math.sin(headAngle),skull)
+ v=blend(v,hy*Math.cos(headAngle)-hx*Math.sin(headAngle),skull)
+ // The two hands and closed computer share one local frame. Sleeves take
+ // up the difference between the moving wrists and the shoulder line.
+ const hold=fade(343,456,x)*fade(963,881,x)*fade(668,806,y)*fade(1076,945,y)
+ u+=hold*(.58*p.lagX-86*turn+21*(1-side)+8*(1-p.hug))
+ v+=hold*(.74*p.laptop-.52*p.lagY+14*side+39*(1-p.tuck))
+ const fringe=fade(347,66,x)*side
+ const tips=fade(458,73,x)*fade(282,785,y)
+ const curls=fade(248,501,Math.abs(dx))*fade(358,712,y)
+ const hair=Math.max(tips,curls)
+ const coat=fade(986,1176,y)*fade(472,296,x)
+ const hem=fade(1035,1352,y)
+ const twist=p.tail+1.3*p.lagX
+ const flow=fade(694,1225,y)
+ u+=hair*(twist-.53*c.sway)+coat*(.47*p.lagX-.61*c.sway)
+ // The outer curls catch up to the turn before the heavier cape.
+ const wind=fade(455,56,x)*fade(351,704,y)
+ u-=wind*(turn*158+54*side*(1-p.stride))
+ v+=hair*(1.21*p.bounce-.68*p.lagY)+fringe*flow*(.55*c.sway-77*(1-p.stride))
+ v+=wind*(.5*p.bounce+102*turn-53*side*(1-p.stride))
+ // The trailing train can move, but its edge may not leave the canvas.
+ u*=1+.181*fade(-292,-764,u)*side
+ const pleat=fade(224,420,x)
+ u-=hem*pleat*(.56*c.sway+.04*dx*c.flare)
+ v+=hem*pleat*(112-hemAt(c,x))*.95-44*(1-side)*hem
+ v+=fade(210,46,y)*p.bounce*.63
+ return [view.x+u/view.s,view.y+v/view.s]
+}
 export function makePlayer(art,width,view=cameras.stage){
  const height=Math.round(width*view[3]/view[2]),pitch=view[2]/width
  const output=new Uint8ClampedArray(width*height*4),col=new Float32Array(4),temp=new Float32Array(4)
@@ -448,13 +509,14 @@ export function makePlayer(art,width,view=cameras.stage){
  const X=new Float64Array(nx*ny),Y=new Float64Array(nx*ny)
  const originX=view[0]+pitch*.5-.5,originY=view[1]+pitch*.5-.5
  function render(p,transparent=false){
-  const sheet=update(p),b=skeleton(p),a=arm(p,b),d=device(p,b),marks=sleepMarks(p)
   const w=p.strideTime?stance(p.strideTime,p.onDesk,view[2]<1000):null
+  const cel=views[p.view],sheet=cel?(p.view===3?art.profile:art.turn):update(p),b=skeleton(p,w),a=arm(p,b),d=device(p,b),marks=sleepMarks(p)
   const cloth=w?clothAt(p.strideTime,p):null
   const x0=w?627+(originX-w.x)/w.scale:originX,y0=w?(originY-w.y)/w.scale:originY
   const spacing=w?pitch/w.scale:pitch
   for(let j=0,k=0;j<ny;j++)for(let i=0;i<nx;i++,k++){
-   const xy=bind(x0+i*step*spacing,y0+j*step*spacing,p,w,cloth,b)
+   const tx=x0+i*step*spacing,ty=y0+j*step*spacing
+   const xy=cel?turnBind(tx,ty,p,cloth,b,cel):bind(tx,ty,p,w,cloth,b)
    X[k]=xy[0];Y[k]=xy[1]
   }
   for(let j=0,id=0;j<height;j++){
@@ -463,9 +525,12 @@ export function makePlayer(art,width,view=cameras.stage){
     const tx=x0+i*spacing,k=row+(i/step|0),u=(i%step)/step
     const sx=blend(blend(X[k],X[k+1],u),blend(X[k+nx],X[k+nx+1],u),v)
     const sy=blend(blend(Y[k],Y[k+1],u),blend(Y[k+nx],Y[k+nx+1],u),v)
-    if(sx>=0&&sx<539&&sy>=620&&sy<1239)sample(art.beneath,sx,sy-570,col)
+    if(cel){
+     if(sx<=cel.lo||sx>=cel.hi)col.fill(0)
+     else sample(sheet,sx,sy,col)
+    }else if(sx>=0&&sx<539&&sy>=620&&sy<1239)sample(art.beneath,sx,sy-570,col)
     else sample(sheet,sx,sy,col)
-    if(w){
+    if(w&&!cel){
      const u=tx-574,v=ty-1027
      drawSkirt(cloth,574+b.hc*u+b.hs*v,1027+b.hc*v-b.hs*u,sx,sy,art,sample,col,temp)
     }
@@ -482,8 +547,10 @@ export function makePlayer(art,width,view=cameras.stage){
      col[2]=blend(238-shade*6,col[2],alpha)
     }
     col[3]=alpha
-    carry(tx,ty,d,p,art,col,temp)
-    gesture(tx,ty,a,art,p,col,temp)
+    if(!cel){
+     carry(tx,ty,d,p,art,col,temp)
+     gesture(tx,ty,a,art,p,col,temp)
+    }
     if(p.spark>.001){
      twinkle(sx,sy,890,216,47,p.spark,col)
      twinkle(tx,ty,249,354,39,p.spark,col)

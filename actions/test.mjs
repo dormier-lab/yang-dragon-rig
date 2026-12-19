@@ -188,13 +188,13 @@ for(const [a,b] of [[.44,.95],[2.04,2.66],[3.5,3.74],[5.43,5.86]]){
 for(const t of passing){
  const p=walkPose(t)
  assert.ok(p.roll*p.hip<0,'shoulders and hips must counter-rotate')
- assert.ok(p.armArc>=151&&p.wave===0,'hand should hang loose at the hip')
+ assert.ok(p.view===3 && p.hug===1 && p.fold===1 && !p.wave,'both arms must brace the closed computer while walking')
 }
 assert.ok(walkPose(3.78).wave>.97&&walkPose(3.78).left>.85)
 assert.equal(walkPose(walk.stand).armArc,0)
 // An animated channel that the renderer ignores still passes pose tests.
 // Isolate each one and require a visible change, excluding transparent RGB.
-for(const [pose,keys] of [[motion('nap',0),['lap','fold','loose']],[droop,['slide']],[walkPose(passing[0]),['tuck','facing']]]){
+for(const [pose,keys] of [[motion('nap',0),['lap','fold','loose']],[droop,['slide']],[walkPose(passing[0]),['tuck','view','hip','roll']]]){
  const frame=Buffer.from(render(pose,true))
  for(const key of keys){
   const other=render({...pose,[key]:0},true)
@@ -205,6 +205,16 @@ for(const [pose,keys] of [[motion('nap',0),['lap','fold','loose']],[droop,['slid
   }
   assert.ok(changed>500,key+' had no visible effect on the pose')
  }
+}
+// Check the complete entrance and exit of the turn, including the blink.
+for(const fps of [24,60,120]){
+ const angles=[]
+ for(let i=0;i<walk.cycle*fps;i++){
+  const p=walkPose(i/fps),angle=p.view||0
+  if(angles.at(-1)!==angle)angles.push(angle)
+  if(angle)assert.ok(p.book===1 && p.hug>.97 && p.wave<.06,'hand changed during pivot')
+ }
+ assert.deepEqual(angles,[0,1,2,3,2,1,0])
 }
 // The nearer leg passes in front on the first step, then the farther
 // one passes behind. Test contact in screen space, including window travel.
@@ -217,20 +227,17 @@ for(const desk of [true,false]){
  const step=walk.distance*(desk?1:.75)
  assert.ok(restX[1]<restX[0])
  const seen=new Set(),crossings=[]
- let prev=-1,lastHip=-Infinity,lastHand=0
- const arms=[]
+ let prev=-1,lastHip=-Infinity
  for(let i=0;i<=Math.round(100*walk.advanceDuration);i++){
   const t=walk.start+i/100,{feet}=stance(t,desk)
   const p=walkPose(t)
-  assert.ok(p.tuck>.95 && p.fold>.5 && p.fold<.8 && !p.loose,'computer not tucked under arm')
+  assert.ok(p.tuck>.95 && p.fold===1 && p.hug===1 && !p.loose,'the computer left the chest')
   assert.ok(feet[0].air*feet[1].air<1e-10)
   const hip=stance(t,desk).x+screenFoot(0,t)-feet[0].x
   assert.ok(hip>lastHip && (lastHip===-Infinity||hip-lastHip<4),'pelvis halted, reversed or snapped')
   lastHip=hip
-  assert.ok(p.armArc>=151 && p.armArc<=200 && p.wave===0,'arm switched back to a fist mid-step')
-  if(lastHand)assert.ok(Math.abs(lastHand-p.armArc)<2,'wrist snapped')
-  lastHand=p.armArc
-  arms.push(p.armArc)
+  assert.ok(p.wave===0 && (p.view===3||p.view===2),'waved before regaining balance')
+  if(feet.some(f=>f.air>.001))assert.equal(p.view,3,'changed angle in midair')
   const order=Math.sign(feet[1].x-feet[0].x)
   if(order!==prev)crossings.push(t)
   prev=order
@@ -245,7 +252,6 @@ for(const desk of [true,false]){
    assert.ok(Math.abs(f.y-f.ground)<1e-7,'sole misses ground')
   }
  }
- assert.ok(Math.max(...arms)-Math.min(...arms)>26,'arm stopped swinging')
  assert.equal(seen.size,8)
  assert.equal(crossings.length,2)
  assert.ok(crossings[0]<walk.start+walk.steps[1][1]&&crossings[1]>walk.start+walk.steps[0][0])

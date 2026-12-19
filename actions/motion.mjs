@@ -74,16 +74,16 @@ const unitTime=x=>Math.max(0,Math.min(x,1))
 function walkBeat(t){
  const b=(a,m,z)=>bump(t,a,m,z),h=(a,m,n,z)=>held(t,a,m,n,z)
  const prep=b(.035,.31,.74),drive=b(.28,.61,.98),reach=b(.58,.93,1.21)
- // Each hip rises as that knee clears the opposite shoe. The free
- // arm reaches its low point later, then folds in before the wave.
+ // Each hip rises as that knee clears the opposite shoe. The arms
+ // brace the computer until the shoulders have turned back.
  const pass=b(1.10,1.50,1.88),trail=b(1.72,2.08,2.49)
  const land=b(1.63,1.80,2.01)+.83*b(2.21,2.40,2.66)
  const fore=b(1.19,1.72,2.13),back=b(1.76,2.26,2.64)
- const facing=h(.77,1.32,2.18,2.83),stride=h(1.01,1.36,2.22,2.67)
+ const facing=h(.77,1.32,2.18,2.83),stride=h(1.13,1.56,2.09,2.49)
  const recover=b(2.4,2.64,3.05)
  const sit=b(4.03,4.57,4.94),sink=b(4.59,4.9,5.09),settle=b(4.9,5.035,5.19)
  const notice=h(.54,.96,2.12,2.70),greet=h(2.57,2.96,3.48,3.98)
- const release=h(.24,.91,2.50,2.91)
+ const release=h(.22,.86,2.59,2.95)
  const waveArc=greet*Math.sin(tau*(t-2.86)/.515)
  const happy=b(2.66,3.06,3.47)+.56*b(3.21,3.49,3.91)
  const travel=pass-trail
@@ -91,7 +91,7 @@ function walkBeat(t){
  const lookBack=b(2.36,2.71,3.25)
  const p={...rest,strideTime:t,facing,stride}
  // She checks her footing, looks ahead, then notices the viewer before waving.
- p.x=-.59*b(.015,.23,.55)+.78*h(.43,.86,2.09,2.54)-.32*lookBack-.46*sink
+ p.x=-.59*b(.015,.23,.55)+.32*h(.43,.86,2.09,2.54)-.32*lookBack-.46*sink
  p.y=.84*prep+.36*notice-.41*stride-.22*happy+.8*sit+.36*sink
  p.left=p.right=Math.max(b(.19,.32,.49),b(1.005,1.094,1.19),b(2.36,2.46,2.58),b(4.41,4.72,5.02))
  p.left=Math.max(p.left,.93*b(3.14,3.285,3.5))
@@ -99,7 +99,7 @@ function walkBeat(t){
  p.browL=-9*notice+6*prep-11*happy+4*sink;p.browR=-6*notice-10*reach-5*lookBack
  p.quiet=.78*prep+.34*notice+.75*sit
  p.grin=.48*reach+.18*notice+.31*stride+.96*happy
- p.jaw=.48*b(.58,.88,1.15)+.25*b(1.32,1.66,2.12)+.79*h(2.74,2.96,3.13,3.35)+.55*b(3.3,3.47,3.71)
+ p.jaw=.36*b(.54,.71,.88)+.25*b(1.32,1.66,2.12)+.79*h(2.74,2.96,3.13,3.35)+.55*b(3.3,3.47,3.71)
  p.blush=.66*greet+.13*reach;p.spark=b(2.82,3.13,3.68)
  p.pupil=1+.09*reach+.12*lookBack
  // Pelvis rolls with the lifted knee. The ribcage inclines in the
@@ -107,25 +107,31 @@ function walkBeat(t){
  p.hip=-3*prep+2*drive-4.1*pass+3.8*trail-1.2*land+3*greet-2.5*sit
  p.roll=5.6*prep+4*drive-2.6*reach+3.55*travel+1.25*facing+.9*land
    -6.9*greet-1.95*waveArc+5.8*sit-3.4*sink+1.6*settle
- p.bendX=29*prep+17*drive+21*facing-11*travel+4*swing-9*recover
+ p.bendX=29*prep+17*drive+8*facing-5*travel+2*swing-9*recover
    -19*greet-9*waveArc+37*sit-9*sink+6*settle
  p.compress=49*prep+7*drive-9*reach-3*land+5*pass+5*trail-12*happy+33*sit+35*sink-8*settle
- p.turn=10*prep+16*notice+2*travel-13*lookBack-7*greet+9*sit
- p.nod=22*prep-12*reach-4*land+4*stride-8*lookBack+10*happy+19*sit+11*sink-6*settle
- p.tilt=3.1*prep+4*drive-2.8*reach+10.5*facing+1.3*travel-.7*land-5.7*greet+1.8*waveArc+3*sit-1.2*sink
+ p.turn=10*prep+10*notice+2*travel-13*lookBack-7*greet+9*sit
+ p.nod=22*prep-12*reach+5*land-6*(pass+trail)+4*stride-8*lookBack+10*happy+19*sit+11*sink-6*settle
+ p.tilt=3.1*prep+4*drive-2.8*reach+6.6*facing+2.6*travel+1.8*land-5.7*greet+1.8*waveArc+3*sit-1.2*sink
  p.lift=3*prep-4*reach-2*land+2*stride-4*happy+7*sink
  p.shoulder=14*prep-7*drive+6*land-5*swing+13*greet-5*waveArc+9*sink
  p.tuck=h(.07,.55,4.37,5.065)
- p.fold=.65*h(.15,.80,3.98,5.015)+.031*swing
+ // Close, lift and brace the computer before the pivot. The hand
+ // nearest the viewer only releases the edge after both feet land.
+ p.hug=release
+ p.book=h(.21,.82,4.14,4.95)
+ p.fold=.65*h(.15,.80,3.98,5.015)+.35*p.book
  p.laptop=22*prep-13*reach-15*facing+9*travel-5*land+13*recover-9*greet+12*sit-9*sink
- // Stay in the relaxed, open-hand drawing throughout both steps.
- // Lead with the elbow. Let the wrist follow a smaller, later arc.
  p.release=release
- const wristSwing=b(1.26,1.78,2.20)-.86*b(1.85,2.33,2.73)
- p.armArc=release*(168+12*facing-19*wristSwing+16*b(.76,1.12,1.5))
- p.swingX=release*(17-14*facing+55*swing)+14*waveArc+7*happy
- p.swingY=release*(-17-11*swing*swing-7*land)-16*happy-7*waveArc
- p.point=4*travel;p.curl=h(.08,.31,2.66,2.92)+h(4.1,4.4,4.69,5.07)
+ p.armArc=release?-17*release:0
+ p.swingX=release*(110+7*swing)+14*waveArc+7*happy
+ p.swingY=release*(127-5*land)-16*happy-7*waveArc
+ p.point=4*travel-22*release
+ p.curl=h(.08,.31,2.73,2.92)+h(4.1,4.4,4.69,5.07)
+ // Change drawings on head turns. The blink bridges the quarter
+ // angle and the walking profile. The same timing works in reverse.
+ p.view=t<.88||t>=2.62?0:t<1.005||t>=2.49?1:t<1.125||t>=2.365?2:3
+ p.pivot=h(.84,1.20,2.28,2.65)
  p.wave=greet
  p.wrist=greet*5+19*waveArc
  return p

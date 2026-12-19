@@ -40,7 +40,7 @@ export function stance(seconds,onDesk=false,close=false){
  const passing=ramp(t,.96,2.59)
  const settle=ramp(t,4.2,5.2)
  const s=1-.25*camera,distance=walk.distance*s
- const truck=onDesk?distance*advance:distance*(.5*camera+settle)
+ const truck=onDesk?distance*advance:distance*(.38*camera+settle)
  const center=627-truck
  const ground=1248-44*camera
  const bend=hump(t,.04,.31,.52)+.62*hump(t,4.63,4.87,5.2)
@@ -66,7 +66,7 @@ export function stance(seconds,onDesk=false,close=false){
   const phase=unit((clock-a)/(b-a))
   // Lead with a flexed knee, let the ankle trail behind it and extend
   // only just before contact. The closing step stays closer to the floor.
-  const q=ramp(phase,.069,.947)
+  const q=near?ramp(phase,.069,.947):ramp(phase,.045,.90)
   const air=hump(phase,.035,.42,1)
   const drive=hump(phase,0,.32,.88)
   const load=near?landA:landB
@@ -74,7 +74,7 @@ export function stance(seconds,onDesk=false,close=false){
   const depth=s*zoom*(near?1:.966)
   const base=center+s*(-36+side*69)
   const floor=ground+s*(near?14:-15)
-  const x=projectX(base+distance*q),y=projectY(floor-air*s*(near?66:51))
+  const x=projectX(base+distance*q),y=projectY(floor-air*s*(near?79:49))
   // Paint changes happen at toe-off, passing and heel strike. Roll the
   // rigid foot between those keys, then place the lowest part of its sole.
   const key=near
@@ -92,7 +92,7 @@ export function stance(seconds,onDesk=false,close=false){
   const hipX=projectX(bodyX+s*(-36+side*(64-36*yaw)))
   const hipY=projectY(bodyY+1113*s)
   const brace=hump(t,.24,.53,.9)+hump(t,4.12,4.62,4.93)
-  const kneeX=ankleX+(hipX-ankleX)*.43+depth*(-5*side+14*yaw+62*drive+39*load+brace*(44+24*side))
+  const kneeX=ankleX+(hipX-ankleX)*.43+depth*(-5*side+14*yaw+62*drive+(near?0:16*air)+39*load+brace*(44+24*side))
   const shinLength=depth*(151-12*air)
   const kneeY=ankleY-Math.sqrt(Math.max((95*depth)**2,shinLength**2-(kneeX-ankleX)**2))
   const angle=Math.atan2(kneeX-ankleX,ankleY-kneeY)-Math.atan2(ku-u,v-kv)
@@ -142,7 +142,7 @@ export function groundLayer(w,x,y,art,sample,out,tmp){
   if(!shoeAt(leg,x,y,art,sample,tmp))continue
   const shadow=ramp((y-w.y)/w.scale,1380,1210)
   const overlap=ramp(Math.abs(w.feet[0].x-w.feet[1].x)/w.scale,135,45)
-  const light=1-.20*shadow-(leg.side>0 ? .045+.095*overlap : 0)
+  const light=1-.20*shadow-(leg.side>0 ? .06+.2*overlap : 0)
   for(let i=0;i<3;i++)tmp[i]*=light
   const weight=unit(tmp[3]/248),sum=weight+(1-weight)*a
   r=mix(r,tmp[0],weight/sum);g=mix(g,tmp[1],weight/sum);b=mix(b,tmp[2],weight/sum)
