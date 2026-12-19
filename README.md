@@ -1,5 +1,7 @@
 # 小泱 · 观星龙
 
+**另一个造型**　[桌面版小泱](desktop/) 抱着笔记本电脑，绿眸、银发侧辫，轻点她就会眨眼。[互动网页](https://github.com/dormier-lab/yang-dragon-rig/raw/refs/heads/main/desktop/index.html) · [76 层 PSD](desktop/Yang-Desktop.psd)
+
 一只捧着星图册的银发小龙。她会抬眼看向指针，低头读书时，眼睛会沿着书页来回移动。
 
 ![小泱先看向一旁，低头读书，再抬头](preview.gif)
