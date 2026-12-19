@@ -12,7 +12,7 @@ await Promise.all(Object.entries(data).map(async([name,src])=>{
  art[name]=ctx.getImageData(0,0,c.width,c.height)
 }))
 const stage=$('canvas'),ctx=stage.getContext('2d')
-const profiles=clips.slice(1),mid=[1.14,.63,.94,1.05,1.28,.97,.94,.62,1.68,.22]
+const profiles=clips.slice(1),mid=[1.14,.63,.94,1.05,1.28,.97,.94,.62,1.68,.22,3.21]
 const wide=makePlayer(art,640,cameras.portrait),close=makePlayer(art,640,[171,138,932,932])
 const thumb=makePlayer(art,238,cameras.stage)
 const press=(id,on)=>$(id).setAttribute('aria-pressed',String(on))
@@ -25,6 +25,7 @@ function showPlay(){
 }
 function lengthOfClip(){
  const [key,,duration]=profiles[index]
+ if(key==='walk'&&!all)return walk.stand+walk.hold
  return key==='nap'?nap.enter+nap.period+(all?nap.exit:0):duration
 }
 function updateLabels(){
@@ -32,7 +33,7 @@ function updateLabels(){
  $('title').classList.toggle('sleeping',key==='nap')
  if(!$('anim').disabled)$('hint').textContent=key==='nap'
   ?'动图只导出熟睡的呼吸循环，不会反复睁眼。'
-  :'动图会保存当前动作的完整一轮，包含透明背景。'
+  :key==='walk'?'单独播放时会保持站姿。连播和导出时走完会坐下。':'动图会保存当前动作的完整一轮，包含透明背景。'
  $('title').innerHTML='<b>'+format(index+1)+'</b>'+name
  $('seek').max=Math.round(dt*1000)
  press('all',all)
@@ -50,13 +51,17 @@ for(const [i,[key,label]] of profiles.entries()){
   b.classList.add('nap')
   b.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/><path d="M17 3v5m-2.5-2.5h5"/></svg><kbd>0</kbd>')
  }
+ if(key==='walk'){
+  b.classList.add('nap','walk')
+  b.insertAdjacentHTML('beforeend','<kbd>W</kbd>')
+ }
  b.querySelector('canvas').getContext('2d').putImageData(new ImageData(thumb.draw(mid[i],key),thumb.width,thumb.height),0,0)
  b.onclick=()=>choose(i)
  $('actions').append(b)
 }
 function draw(){
  const [key]=profiles[index],duration=lengthOfClip()
- let p=key==='nap'?napPose(clock,all):motion(key,clock)
+ let p=key==='nap'?napPose(clock,all):key==='walk'?walkPose(clock,!all):motion(key,clock)
  if(follow&&key!=='nap')p={...p,x:.86*x+.14*p.x,y:.86*y+.14*p.y}
  const renderer=zoom?close:wide
  ctx.putImageData(new ImageData(renderer.render(p,true),stage.width,stage.height),0,0)
@@ -73,7 +78,8 @@ function frame(ms){
   clock+=dt*speed
   const d=lengthOfClip()
   if(clock>=d){
-   clock-=!all&&profiles[index][0]==='nap'?nap.period:d
+   const key=profiles[index][0]
+   clock-=!all&&key==='nap'?nap.period:!all&&key==='walk'?walk.hold:d
    if(all){index=(index+1)%profiles.length;updateLabels()}
   }
   dirty=true
@@ -93,6 +99,7 @@ function seek(t){
 $('seek').oninput=e=>seek(Number(e.target.value)/1000)
 $('all').onclick=()=>{
  all=!all
+ if(profiles[index][0]==='walk'&&clock>walk.stand)clock=walk.stand
  if(clock>lengthOfClip())clock=0
  playing=true;dirty=true;updateLabels()
 }
@@ -116,6 +123,7 @@ stage.onpointerdown=point;stage.onpointermove=point
 stage.onpointerleave=()=>{px=py=0}
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.key.toLowerCase()==='w'){choose(10);return}
  if(/^[0-9]$/.test(e.key)){choose(e.key==='0'?9:Number(e.key)-1);return}
  if(e.target.tagName==='INPUT')return
  if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}

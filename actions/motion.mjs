@@ -6,10 +6,11 @@ const held=(t,a,b,c,d)=>rise(t,a,b)-rise(t,c,d)
 const bump=(t,a,b,c)=>held(t,a,b,b,c)
 const tau=2*Math.PI
 export const nap={enter:1.6,period:4.4,exit:1}
+export const walk={stand:4,hold:4,cycle:5.2}
 export const clips=[
  ['show','连播',8],['hello','挥手招呼',2.45],['wink','俏皮眨眼',1.72],['debug','发现问题',2.54],
  ['think','点脸思考',2.58],['yes','想通了',2.26],['talk','认真讲解',2.72],
- ['laugh','捂嘴偷笑',2.25],['no','摇摇头',2.24],['sleep','困到惊醒',3.24],['nap','安静入睡',nap.period]
+ ['laugh','捂嘴偷笑',2.25],['no','摇摇头',2.24],['sleep','困到惊醒',3.24],['nap','安静入睡',nap.period],['walk','起身走两步',walk.cycle]
 ]
 export const rest={x:0,y:0,left:0,right:0,pupil:1,light:0,smile:0,browL:0,browR:0,bend:0,jaw:0,quiet:0,grin:0,
  tilt:0,turn:0,nod:0,lift:0,shoulder:0,laptop:0,point:0,tap:0,wave:0,wrist:0,spark:0,blush:0,cover:0,tail:0,bounce:0,curl:0,dream:0,phase:0,drowsy:0,asleep:0}
@@ -55,7 +56,46 @@ export function napPose(t,playlist=false){
  return p
 }
 const unitTime=x=>Math.max(0,Math.min(x,1))
+// A standing idle is available in the interactive player. For transparent
+// loops the camera follows the two steps, then she lowers herself to rest.
+export function walkPose(seconds,stay=false){
+ if(seconds<=0||(!stay&&seconds>=walk.cycle))return {...rest}
+ const t=stay?Math.min(seconds,walk.stand):seconds
+ const p={...rest,strideTime:t}
+ const beat=(a,b,c)=>bump(t,a,b,c),hold=(a,b,c,d)=>held(t,a,b,c,d)
+ const spring=beat(.04,.34,.81),up=beat(.45,.87,1.22)
+ const push=beat(1.02,1.45,1.92),catchUp=beat(1.76,2.14,2.63)
+ const contact=beat(1.60,1.82,2.04)+.86*beat(2.30,2.49,2.74)
+ const sit=beat(4.09,4.73,5.16),greet=hold(2.57,2.99,3.54,3.98)
+ const step=push-catchUp
+ const look=hold(.82,1.24,2.12,2.6)
+ p.x=.67*look-.26*spring
+ p.y=.83*spring+.36*look+.66*sit
+ p.left=p.right=Math.max(beat(.20,.35,.55),beat(1.69,1.825,1.99),beat(4.19,4.52,4.96))
+ p.browL=-7*look+3*spring-8*greet;p.browR=-9*look-6*up
+ p.quiet=.62*spring+.34*look+.72*sit
+ p.nod=24*spring-10*up+8*contact-6*greet+18*sit
+ p.tilt=3.5*spring+4.4*step-3.1*up-4*greet+3*sit
+ p.turn=10*look-8*step
+ p.lift=9*spring+3*contact+9*sit
+ p.shoulder=9*spring-5*up+6*contact+13*greet
+ p.laptop=18*spring-10*up+14*step-8*contact-4*greet+13*sit
+ p.point=6*step;p.curl=hold(.19,.62,2.18,2.58)+hold(4.1,4.38,4.63,5.04)
+ p.wave=greet;p.wrist=greet*(4+11*Math.sin(tau*(t-2.95)/.54))
+ p.grin=greet;p.jaw=.66*hold(2.79,3.03,3.42,3.73);p.blush=.55*greet
+ p.spark=beat(2.81,3.2,3.7)
+ p.tail=7*beat(.54,.91,1.2)+10*beat(1.21,1.61,1.97)-9*beat(1.91,2.31,2.77)-4*greet+7*sit
+ p.bounce=11*beat(.34,.72,1.05)-6*beat(.9,1.1,1.34)+6*step-6*contact-10*beat(4.17,4.67,4.87)+5*beat(4.78,4.98,5.2)
+ if(stay&&seconds>walk.stand){
+  const u=(seconds-walk.stand)%walk.hold,b=.5-.5*Math.cos(tau*u/walk.hold)
+  p.left=p.right=bump(u,1.82,1.94,2.1)
+  p.lift=-6*b;p.shoulder=3*b;p.tail=1.5*Math.sin(tau*u/walk.hold)
+  p.tilt=1.6*b;p.laptop=3*b
+ }
+ return p
+}
 export function shot(key,t){
+ if(key==='walk')return walkPose(t)
  if(key==='nap')return breathe(t)
  const length=clips.find(c=>c[0]===key)[2]
  const p={...rest}
@@ -120,6 +160,7 @@ export function shot(key,t){
  return p
 }
 export function motion(key,t){
+ if(key==='walk')return walkPose(t)
  if(key==='nap')return breathe(t)
  if(key==='show'){
   const a=t<2.1?[0,2.1,'hello']:t<4.13?[2.1,4.13,'debug']:t<5.96?[4.13,5.96,'talk']:[5.96,8,'laugh']

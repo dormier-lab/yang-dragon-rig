@@ -1,7 +1,8 @@
 import {makeRig} from '../eye/rig.mjs'
 import {motion,rest} from './motion.mjs'
+import {stance,groundLayer} from './stride.mjs'
 
-export const cameras={portrait:[-64,-64,1382,1382],stage:[92,98,1084,813],face:[237,230,800,600],dozing:[284,262,752,564]}
+export const cameras={desk:[-263,-458,1780,1780],portrait:[-64,-64,1382,1382],stage:[92,98,1084,813],face:[237,230,800,600],dozing:[284,262,752,564]}
 const unit=x=>Math.max(0,Math.min(1,x))
 const soft=x=>(x=unit(x),x*x*(3-2*x))
 const fade=(lo,hi,x)=>soft((x-lo)/(hi-lo))
@@ -162,7 +163,14 @@ function faceRig(art){
 
 // Inverse skinning on a regular control lattice. The head rotates about the neck,
 // with a shorter lever for the hair behind the ears. Arm and wrist are separate.
-function bind(tx,ty,p){
+function bind(tx,ty,p,w){
+ if(w){
+  const hem=fade(970,1240,ty)*fade(1300,1230,ty)
+  const skirt=fade(956,1242,ty)*fade(493,350,Math.abs(tx-583))
+  const width=tx-582
+  tx+=skirt*(width*.115*w.rise-w.hem)-w.lean*fade(1060,380,ty)*5
+  ty+=hem*w.swing*width*.055-8*w.rise*skirt
+ }
  const neck=fade(824,532,ty),root=fade(1237,944,ty)
  const back=fade(252,454,Math.abs(tx-603))*fade(295,651,ty)
  const book=fade(509,335,tx)*fade(565,668,ty)*fade(1080,941,ty)
@@ -287,20 +295,28 @@ export function makePlayer(art,width,view=cameras.stage){
  const originX=view[0]+pitch*.5-.5,originY=view[1]+pitch*.5-.5
  function render(p,transparent=false){
   const sheet=update(p),a=arm(p),marks=sleepMarks(p)
+  const w=p.strideTime?stance(p.strideTime,p.onDesk,view[2]<1000):null
+  const x0=w?627+(originX-w.x)/w.scale:originX,y0=w?(originY-w.y)/w.scale:originY
+  const spacing=w?pitch/w.scale:pitch
   for(let j=0,k=0;j<ny;j++)for(let i=0;i<nx;i++,k++){
-   const xy=bind(originX+i*step*pitch,originY+j*step*pitch,p)
+   const xy=bind(x0+i*step*spacing,y0+j*step*spacing,p,w)
    X[k]=xy[0];Y[k]=xy[1]
   }
   for(let j=0,id=0;j<height;j++){
-   const ty=originY+j*pitch,v=(j%step)/step,row=(j/step|0)*nx
+   const ty=y0+j*spacing,v=(j%step)/step,row=(j/step|0)*nx
    for(let i=0;i<width;i++,id+=4){
-    const tx=originX+i*pitch,k=row+(i/step|0),u=(i%step)/step
+    const tx=x0+i*spacing,k=row+(i/step|0),u=(i%step)/step
     const sx=blend(blend(X[k],X[k+1],u),blend(X[k+nx],X[k+nx+1],u),v)
     const sy=blend(blend(Y[k],Y[k+1],u),blend(Y[k+nx],Y[k+nx+1],u),v)
     sample(sheet,sx,sy,col)
     let alpha=fade(1,248,col[3])
+    if(w){
+     col[3]=alpha
+     groundLayer(w,originX+i*pitch,originY+j*pitch,art,sample,col,temp)
+     alpha=col[3]
+    }
     if(!transparent&&alpha<1){
-     const shade=unit(((tx-570)**2+(ty-530)**2)/940000)
+     const shade=unit(((originX+i*pitch-570)**2+(originY+j*pitch-530)**2)/940000)
      col[0]=blend(255-shade*29,col[0],alpha)
      col[1]=blend(250-shade*8,col[1],alpha)
      col[2]=blend(238-shade*6,col[2],alpha)

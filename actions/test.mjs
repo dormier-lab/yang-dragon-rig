@@ -1,8 +1,9 @@
 // Run from the repository root with Node 24. Decode every exported frame.
 import assert from 'node:assert/strict'
 import {inflateSync,crc32} from 'node:zlib'
-import {clips,motion,rest,nap,napPose} from './motion.mjs'
+import {clips,motion,rest,nap,napPose,walk,walkPose} from './motion.mjs'
 import {createRenderer} from './render.mjs'
+import {stance} from './stride.mjs'
 import {makeAnimation} from './apng.mjs'
 
 const size=360, stride=4*size
@@ -116,6 +117,18 @@ for(let j=0;j<=100;j++){
  assert.ok(Math.abs(awake.asleep-p.asleep)<1e-8)
 }
 assert.ok(!sleeping.equals(Buffer.from(render(motion('nap',1.8),true))))
+// Both feet travel the same distance. The planted foot stays still in
+// desktop coordinates, including when the window moves with the pelvis.
+for(let i=0;i<=124;i++){
+ const t=1.21+i/100, u=i/124, offset=1780*.15*u*u*(3-2*u)
+ const {feet}=stance(t,true)
+ assert.ok(feet[0].air*feet[1].air<1e-10)
+ if(t<=1.89)assert.ok(Math.abs(feet[0].x+offset-528)<1e-8)
+ if(t>=1.77)assert.ok(Math.abs(feet[1].x+offset-726-267)<1e-8)
+}
+const standing=Buffer.from(render(walkPose(walk.stand,true),true))
+assert.ok(!neutral.equals(standing))
+assert.ok(standing.equals(Buffer.from(render(walkPose(walk.stand+walk.hold,true),true))))
 for(const [key,,duration] of clips.slice(1)){
  const hashes=[]
  for(const t of [0,duration]){
@@ -137,4 +150,4 @@ for(const [key,,duration] of clips.slice(1)){
  checkFile(Buffer.from(await blob.arrayBuffer()),hashes,duration)
  console.log(key,hashes.length,'frames OK,',blob.size,'bytes')
 }
-assert.equal(signatures.size,10)
+assert.equal(signatures.size,11)

@@ -18,7 +18,7 @@ function chunk(name,data){
  return bytes(word(data.length),type,data,word((crc^0xffffffff)>>>0))
 }
 export async function makeAnimation(size,duration,getFrame,progress=()=>{}){
- const n=Math.round(duration*16),ms=Math.round(duration*1000/n)
+ const n=Math.round(duration*16),at=i=>Math.round(duration*1000*i/n)
  const parts=[new Uint8Array([137,80,78,71,13,10,26,10]),
   chunk('IHDR',bytes(word(size),word(size),[8,6,0,0,0])),chunk('acTL',bytes(word(n),word(0)))]
  const stride=size*4,row=new Uint8Array(size*(stride+1))
@@ -32,7 +32,7 @@ export async function makeAnimation(size,duration,getFrame,progress=()=>{}){
   }
   const output=new Blob([row]).stream().pipeThrough(new CompressionStream('deflate'))
   const frame=new Uint8Array(await new Response(output).arrayBuffer())
-  parts.push(chunk('fcTL',bytes(word(seq++),word(size),word(size),word(0),word(0),pair(ms),pair(1000),[0,0])))
+  parts.push(chunk('fcTL',bytes(word(seq++),word(size),word(size),word(0),word(0),pair(at(j+1)-at(j)),pair(1000),[0,0])))
   parts.push(j===0?chunk('IDAT',frame):chunk('fdAT',bytes(word(seq++),frame)))
   progress((j+1)/n)
  }
